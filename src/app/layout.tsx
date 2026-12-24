@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Bowlby_One, Figtree } from "next/font/google";
 import type { ReactNode } from "react";
+import { signedIn } from "@/server/auth";
 import { Nav } from "./nav";
 import "./globals.css";
 
@@ -9,11 +11,15 @@ const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
 
 export const metadata: Metadata = { title: "Forex course for two", robots: { index: false, follow: false } };
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  // Every page depends on who is signed in, so none can be made ahead of time.
+  await connection();
+  // If the database is down, the page below explains it. The menu just stays hidden.
+  const learners = await signedIn().catch(() => null);
   return (
     <html lang="en" className={`${bowlby.variable} ${figtree.variable}`}>
       <body>
-        <Nav />
+        {learners && <Nav />}
         <main>{children}</main>
       </body>
     </html>

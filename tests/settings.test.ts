@@ -1,21 +1,16 @@
 import { randomBytes } from "node:crypto";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decrypt, encrypt, readSecret } from "@/lib/ai/crypto";
-import { AiSettings, FileBackend } from "@/lib/ai/store";
-import { blockReason } from "@/server/guard";
+import { AiSettings, type SettingsData } from "@/lib/ai/store";
+import { blockReason, isLocalHost } from "@/server/guard";
 
 const KEY = "sk-very-secret-key-9876";
 const secret = randomBytes(32);
-let dir: string, file: string, s: AiSettings;
-beforeEach(async () => {
-  dir = await mkdtemp(path.join(tmpdir(), "ts-"));
-  file = path.join(dir, "ai.json");
-  s = new AiSettings(new FileBackend(file), secret);
+let saved: string, s: AiSettings;
+beforeEach(() => {
+  saved = JSON.stringify({ active: null, providers: {} } satisfies SettingsData);
+  s = new AiSettings({ read: async () => JSON.parse(saved), write: async (d) => void (saved = JSON.stringify(d)) }, secret);
 });
-afterEach(() => rm(dir, { recursive: true, force: true }));
 
 describe("encryption", () => {
   it("round-trips, and rejects the wrong secret, provider or edited text", () => {
@@ -34,7 +29,7 @@ describe("encryption", () => {
 describe("saved settings", () => {
   it("never writes or shows the key itself", async () => {
     await s.save("deepseek", KEY, "deepseek-flash", ["deepseek-flash"]);
-    expect(await readFile(file, "utf8")).not.toContain(KEY);
+    expect(saved).not.toContain(KEY);
     expect(JSON.stringify(await s.view())).not.toMatch(/sk-very|sealed/);
     expect((await s.view()).providers[0]).toMatchObject({ hint: "9876", model: "deepseek-flash" });
     expect(await s.key("deepseek")).toBe(KEY);
@@ -57,20 +52,23 @@ describe("saved settings", () => {
   });
 });
 
-describe("who may use the key pages", () => {
+describe("where a request came from", () => {
   const req = (host: string, origin: string | null, type = "application/json") =>
     new Request("http://x/", { method: "POST", headers: { host, "content-type": type, ...(origin ? { origin } : {}) } });
   afterEach(() => vi.unstubAllEnvs());
-  it("allows only this computer and this app", () => {
+  it("accepts only this app's own pages", () => {
     expect(blockReason(req("127.0.0.1:3000", "http://127.0.0.1:3000"))).toBeNull();
-    expect(blockReason(req("evil.com", "http://evil.com"))).toBeTruthy();
-    expect(blockReason(req("localhost.evil.com", "http://localhost.evil.com"))).toBeTruthy();
-    expect(blockReason(req("localhost:3000", "http://evil.com"))).toBeTruthy();
-    expect(blockReason(req("localhost:3000", null))).toBeTruthy();
-    expect(blockReason(req("localhost:3000", "http://localhost:3000", "text/plain"))).toBeTruthy();
+    expect(blockReason(req("course.example", "https://course.example"))).toBeNull();
+    expect(blockReason(req("course.example", "https://evil.example"))).toBeTruthy();
+    expect(blockReason(req("course.example", "null"))).toBeTruthy();
+    expect(blockReason(req("course.example", null))).toBeTruthy();
+    expect(blockReason(req("course.example", "https://course.example", "text/plain"))).toBeTruthy();
   });
-  it("is closed on Vercel until there is a login", () => {
+  it("knows when it's running on the owner's own computer", () => {
+    expect(isLocalHost("localhost:3000")).toBe(true);
+    expect(isLocalHost("localhost.evil.example")).toBe(false);
+    expect(isLocalHost(null)).toBe(false);
     vi.stubEnv("VERCEL", "1");
-    expect(blockReason(req("localhost:3000", "http://localhost:3000"))).toBeTruthy();
+    expect(isLocalHost("localhost:3000")).toBe(false);
   });
 });

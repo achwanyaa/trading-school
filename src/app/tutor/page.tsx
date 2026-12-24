@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { QUESTIONS } from "@/content/day-001-tutor";
 import { PROVIDERS } from "@/lib/ai/providers";
 import { aiSettings } from "@/server/ai";
-import { isLocalHost } from "@/server/guard";
+import { requireSignIn } from "@/server/auth";
 import { TutorChat } from "./tutor-chat";
 
 export const metadata: Metadata = { title: "Teach it back" };
 
 export default async function Page() {
-  const allowed = isLocalHost((await headers()).get("host"));
-  const { active } = allowed ? await aiSettings().view() : { active: null };
+  await requireSignIn();
+  const { active } = await aiSettings().view();
   return (
     <>
       <header className="band yel">

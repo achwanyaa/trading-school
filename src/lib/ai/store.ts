@@ -1,33 +1,13 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
 import { decrypt, encrypt } from "./crypto";
 import { PROVIDER_IDS, type ProviderId } from "./providers";
 
 type Saved = { sealedKey: string; hint: string; model: string; models: string[]; testedAt: string };
 export type SettingsData = { active: ProviderId | null; providers: Partial<Record<ProviderId, Saved>> };
 
-/** Where settings live. A file for now; a Supabase version replaces it before going on Vercel. */
+/** Where settings live. src/server/ai.ts keeps them in the database. */
 export interface SettingsBackend {
   read(): Promise<SettingsData>;
   write(data: SettingsData): Promise<void>;
-}
-
-export class FileBackend implements SettingsBackend {
-  constructor(private file: string) {}
-  async read(): Promise<SettingsData> {
-    try {
-      return JSON.parse(await readFile(this.file, "utf8"));
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === "ENOENT") return { active: null, providers: {} };
-      throw e;
-    }
-  }
-  async write(data: SettingsData) {
-    await mkdir(dirname(this.file), { recursive: true });
-    const temp = `${this.file}.tmp`;
-    await writeFile(temp, JSON.stringify(data, null, 2), { mode: 0o600 });
-    await rename(temp, this.file);
-  }
 }
 
 /** What the browser may see. There is no key in here, only its last four characters. */

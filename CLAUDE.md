@@ -7,6 +7,7 @@ Full brief: `docs/HANDOFF.md`. Days: `docs/curriculum.json`. Look, wording and L
 - Reward decisions, not profit. Show the score first, then the money. Money never adds points.
 - Teach maths for understanding; an AI does the calculating.
 - Demo only until week 18. Tests are gates: dates move, tests don't.
+- One shared sign-in, two profiles. They learn together; progress and scores are kept per profile. (Replaces the two logins in HANDOFF.)
 - The app never places real trades and never stores a trading password.
 - Separate from the owner's company: don't use its code, database, Supabase projects or repos.
 
