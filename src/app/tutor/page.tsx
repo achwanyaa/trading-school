@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import { QUESTIONS } from "@/content/day-001-tutor";
+import { DAYS, START } from "@/content/curriculum";
+import { LESSON_DAYS, lessonFor } from "@/content/lessons";
 import { PROVIDERS } from "@/lib/ai/providers";
+import { courseDay } from "@/lib/progress";
 import { aiSettings } from "@/server/ai";
 import { requireSignIn } from "@/server/auth";
+import { Band, Title } from "../band";
 import { TutorChat } from "./tutor-chat";
 
 export const metadata: Metadata = { title: "Teach it back" };
@@ -10,19 +13,13 @@ export const metadata: Metadata = { title: "Teach it back" };
 export default async function Page() {
   await requireSignIn();
   const { active } = await aiSettings().view();
+  const today = courseDay(new Date(), START);
+  // The newest lesson that has opened. Before the course starts, the first one.
+  const day = LESSON_DAYS.filter((d) => d <= today).at(-1) ?? LESSON_DAYS[0]!;
   return (
     <>
-      <header className="band yel">
-        <div className="in">
-          <h1>Teach it back</h1>
-          <p>Monday’s lesson: what happens when you press Buy. Pick a question and explain it in your own words, as if to a friend.</p>
-        </div>
-      </header>
-      <section className="band">
-        <div className="in">
-          <TutorChat questions={[...QUESTIONS]} tutor={active ? PROVIDERS[active].name : null} />
-        </div>
-      </section>
+      <Title title="Teach it back">Day {day}: {DAYS[day - 1]!.title}. Pick a question and explain it in your own words, as if to a friend.</Title>
+      <Band><TutorChat key={day} day={day} questions={lessonFor(day)!.tutor.questions} tutor={active ? PROVIDERS[active].name : null} /></Band>
     </>
   );
 }

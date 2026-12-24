@@ -1,0 +1,126 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { clockText } from "@/lib/lesson/clock";
+import { BEAT_NAMES, type Lesson, type Seat } from "@/lib/lesson/types";
+import { postJson } from "../../post";
+import { type Names, StepView } from "./steps";
+import { useLesson } from "./use-lesson";
+
+type Props = { lesson: Lesson; title: string; cover: string; cliffhanger: string | null; trial: boolean; names: Names; tutor: string | null };
+
+export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor }: Props) {
+  const L = useLesson(lesson);
+  /** An earlier part they've gone back to look at. The clock stays with the part they're on. */
+  const [back, setBack] = useState<number | null>(null);
+  const [ending, setEnding] = useState("");
+  const head = useRef<HTMLHeadingElement>(null), moved = useRef(false);
+  const shown = back ?? L.live?.beat ?? 0;
+  useEffect(() => {
+    // Lands on the new part's heading, but leaves the page alone when it first loads.
+    if (moved.current) head.current?.focus();
+  }, [shown]);
+
+  if (L.error) return <section className="band"><div className="in"><h1>{title}</h1><p className="err" role="alert">{L.error}</p><button onClick={() => location.reload()}>Try again</button></div></section>;
+  if (!L.live) return <section className="band"><div className="in"><h1>{title}</h1><p role="status">Opening the lesson…</p></div></section>;
+
+  const { beat, state } = L.live, here = state.here;
+  const done = here.length > 0 && (state.done || here.every((s) => L.finished.includes(s)));
+  if (!here.length || (done && back === null)) {
+    return <Door {...{ lesson, title, cover, cliffhanger, trial, names, done, finished: L.finished, onBegin: L.begin, onLook: () => setBack(0) }} />;
+  }
+
+  const now = lesson.beats[shown]!, last = beat === lesson.beats.length - 1, running = L.live.clock.since !== null;
+  const go = (to: number | null) => { moved.current = true; setBack(to); };
+  async function finish() {
+    setEnding("Working out your scores…");
+    try {
+      await L.flush();
+      await postJson("/api/lesson/finish", { day: lesson.day });
+      L.close();
+      setEnding("");
+    } catch (e) {
+      setEnding(e instanceof Error ? e.message : "That didn't go through. Try again.");
+    }
+  }
+
+  return (
+    <>
+      <div className="bar">
+        <div className="in">
+          <span className="bar-now"><b>{BEAT_NAMES[lesson.beats[beat]!.type]}</b> {beat + 1} of {lesson.beats.length}</span>
+          {!done && <span className="clk" role="timer">{clockText(L.left)}</span>}
+          {!done && <button onClick={L.toggleClock}>{running ? "Pause clock" : "Start clock"}</button>}
+          {!done && !last && back === null && <button className="go" onClick={() => { moved.current = true; L.next(); }}>Next part</button>}
+          {back !== null && <button className="go" onClick={() => go(null)}>{done ? "Back to the summary" : "Back to where you were"}</button>}
+          <span className="bar-save" role="status">{L.status === "failed" ? "Not saved yet. Trying again…" : L.status === "saving" ? "Saving…" : L.status === "saved" ? "Saved" : ""}</span>
+        </div>
+      </div>
+      {L.status === "behind" && (
+        <div className="note" role="alert"><div className="in row"><b>This lesson has moved on in another window.</b><button onClick={() => location.reload()}>Load the newest</button></div></div>
+      )}
+      <header className="band yel beat-head">
+        <div className="in">
+          {trial && <p className="tag">Trial run. Nothing here counts towards your scores.</p>}
+          <h1 ref={head} tabIndex={-1}>{now.title}</h1>
+          <p>{back !== null ? "You’re looking back at an earlier part." : L.left === 0 ? "Time’s up for this part. Finish your thought, then move on." : `${now.minutes} minutes. Day ${lesson.day}: ${title}.`}</p>
+          <ol className="parts" aria-label="Parts of today’s lesson">
+            {lesson.beats.map((b, i) => (
+              <li key={i} style={{ flexGrow: b.minutes }}>
+                <button disabled={i > beat || i === shown} aria-current={i === shown ? "step" : undefined} className={i < beat || done ? "was" : undefined} title={b.title}
+                  onClick={() => go(i === beat && !done ? null : i)}><span className="sr">{`Part ${i + 1}: ${b.title}`}</span></button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </header>
+      {now.steps.map((step) => (
+        <StepView key={step.id} step={step} lesson={lesson} state={state} update={L.update} names={names} missed={L.missed} tutor={tutor} />
+      ))}
+      <section className="band soft">
+        <div className="in row">
+          {back !== null ? <button className="go" onClick={() => go(null)}>{done ? "Back to the summary" : "Back to where you were"}</button>
+            : last ? <button className="go" disabled={ending === "Working out your scores…"} onClick={finish}>Finish day {lesson.day}</button>
+            : <button className="go" onClick={() => { moved.current = true; L.next(); }}>Next: {lesson.beats[beat + 1]!.title}</button>}
+          <span role="status">{ending}</span>
+        </div>
+      </section>
+    </>
+  );
+}
+
+type DoorProps = Pick<Props, "lesson" | "title" | "cover" | "cliffhanger" | "trial" | "names"> & { done: boolean; finished: Seat[]; onBegin: (here: Seat[]) => void; onLook: () => void };
+
+/** Before the lesson starts, and after it ends. */
+function Door({ lesson, title, cover, cliffhanger, trial, names, done, finished, onBegin, onLook }: DoorProps) {
+  const free = (["a", "b"] as const).filter((s) => !finished.includes(s));
+  const [here, setHere] = useState<Seat[]>(free);
+  const start = here.filter((s) => free.includes(s));
+  return (
+    <>
+      <header className="band yel"><div className="in">
+        {trial && <p className="tag">Trial run. Nothing here counts towards your scores.</p>}
+        <h1>{done ? "That’s today done" : title}</h1>
+        <p>{done ? (cliffhanger ? `Next time: ${cliffhanger}` : "See you next time.") : `Day ${lesson.day}. ${cover}.`}</p>
+      </div></header>
+      {done && (
+        <section className="band"><div className="in">
+          <div className="row"><Link className="btn go" href="/">See your scores</Link><button onClick={onLook}>Look back through the lesson</button></div>
+        </div></section>
+      )}
+      {(free.length > 0 && (!done || trial || finished.length === 1)) && (
+        <section className={done ? "band soft" : "band"}><div className="in">
+          <h2>{done ? (trial ? "Run it again?" : `${names[free[0]!]} hasn’t done this one yet`) : "Who’s here today?"}</h2>
+          {done && <p>{trial ? "This clears your answers from the last trial." : "Starting it clears the answers on screen. Scores already saved stay saved."}</p>}
+          <div className="who">
+            {free.map((s) => (
+              <label key={s}><input type="checkbox" checked={start.includes(s)} onChange={(e) => setHere(e.target.checked ? [...here, s].sort() : here.filter((x) => x !== s))} /> {names[s]}</label>
+            ))}
+          </div>
+          <button className={done ? undefined : "go"} disabled={!start.length} onClick={() => onBegin([...start].sort())}>{done ? "Start from the beginning" : "Start the clock"}</button>
+          {!done && <p className="after">{lesson.beats.reduce((n, b) => n + b.minutes, 0)} minutes in {lesson.beats.length} parts. You can pause at any time, and your place is always saved.</p>}
+        </div></section>
+      )}
+    </>
+  );
+}

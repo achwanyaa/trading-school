@@ -9,11 +9,15 @@ let bad = 0;
 const check = (name, ok, extra = "") => { if (!ok) bad++; console.log(ok ? "ok  " : "BAD ", name, ok ? "" : extra); };
 const call = (path, key, init = {}) => fetch(url + path, { ...init, headers: { apikey: key, "content-type": "application/json" }, signal: AbortSignal.timeout(20_000) });
 
-const tables = ["profiles", "sessions", "quiz_answers", "journal_entries", "accounts", "replays", "trades", "app_settings", "course_login", "trade_scores"];
+const tables = ["profiles", "sessions", "quiz_answers", "journal_entries", "accounts", "replays", "trades", "app_settings", "course_login", "trade_scores", "lesson_progress"];
 await Promise.all(tables.map(async (t) => {
   const [out, inside] = await Promise.all([call(`/rest/v1/${t}?select=*`, pub), call(`/rest/v1/${t}?select=*`, secret)]);
   check(`${t}: closed to the public, open to the server`, out.status === 401 && inside.status === 200, `${out.status} ${inside.status}`);
 }));
+for (const fn of ["save_lesson", "finish_lesson"]) {
+  const r = await call(`/rest/v1/rpc/${fn}`, pub, { method: "POST", body: "{}" });
+  check(`${fn}: closed to the public`, r.status === 401 || r.status === 404, String(r.status));
+}
 const signup = await call("/auth/v1/signup", pub, { method: "POST", body: JSON.stringify({ email: "nobody@example.com", password: "not-a-real-person-1" }) });
 check("strangers can't sign up", signup.status === 422 && /signup/i.test(await signup.text()), String(signup.status));
 
@@ -25,11 +29,15 @@ const US = crypto.randomUUID(), X = crypto.randomUUID(), A = crypto.randomUUID()
 // Each line: who, statement, and what should happen (a row count, or "denied"). US is the course login, X is some other login.
 const cases = [
   [US, `select 1 from public.sessions`, 2], [X, `select 1 from public.sessions`, 0],
-  [US, `update public.sessions set beat = 1`, 2], [X, `update public.sessions set beat = 1`, 0],
+  [US, `update public.sessions set finished_at = now()`, 2], [X, `update public.sessions set finished_at = now()`, 0],
   [X, `insert into public.sessions (learner_id, day) values ('${A}', 2)`, "denied"],
   [US, `select 1 from public.trade_scores`, 0],
   [US, `update public.trades set score = 100`, "denied"], [US, `update public.accounts set balance = 1`, "denied"],
   [US, `update public.profiles set seat = 'b'`, "denied"], [US, `delete from public.sessions`, "denied"],
+  [US, `select 1 from public.save_lesson(1::smallint, true, 0::smallint, 1000, false, '{}', 0, gen_random_uuid(), 1)`, 1],
+  [X, `select 1 from public.save_lesson(2::smallint, true, 0::smallint, 1000, false, '{}', 0, gen_random_uuid(), 1)`, "denied"],
+  [US, `select public.finish_lesson(1::smallint, '{}', '[]', '[]', '[]', '[]')`, "denied"],
+  [X, `select 1 from public.lesson_progress`, 0],
   [US, `select 1 from public.app_settings`, "denied"], [US, `select 1 from public.course_login`, "denied"],
 ];
 const steps = cases.map(([who, stmt]) => `

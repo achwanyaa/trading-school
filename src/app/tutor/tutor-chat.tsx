@@ -4,9 +4,13 @@ import { type FormEvent, useState } from "react";
 import type { ChatMessage } from "@/lib/ai/providers";
 import { postJson } from "../post";
 
-export function TutorChat({ questions, tutor }: { questions: string[]; tutor: string | null }) {
+type Chats = Record<string, ChatMessage[]>;
+/** Inside a lesson the chat is saved with everything else. On its own page it lasts until you leave. */
+type Props = { day: number; questions: string[]; tutor: string | null; saved?: Chats; onSave?: (chats: Chats) => void };
+
+export function TutorChat({ day, questions, tutor, saved, onSave }: Props) {
   const [ask, setAsk] = useState(0);
-  const [chats, setChats] = useState<Record<number, ChatMessage[]>>({});
+  const [chats, setChats] = useState<Chats>(saved ?? {});
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -23,9 +27,12 @@ export function TutorChat({ questions, tutor }: { questions: string[]; tutor: st
     setBusy(true);
     setError("");
     try {
-      const { reply } = await postJson<{ reply: string | null }>("/api/tutor", { question: ask, messages: next.slice(-9) });
+      const { reply } = await postJson<{ reply: string | null }>("/api/tutor", { day, question: ask, messages: next.slice(-9) });
       if (reply === null) throw new Error("No AI is connected. Explain it to your partner instead.");
-      setChats((c) => ({ ...c, [ask]: [...next, { role: "assistant", content: reply }] }));
+      const all: Chats = { ...chats, [ask]: [...next, { role: "assistant", content: reply }] };
+      setChats(all);
+      // A saved lesson has a size limit, so only the newest part of a very long chat is kept.
+      onSave?.({ ...all, [ask]: all[ask]!.slice(-40).map((m) => ({ ...m, content: m.content.slice(0, 4000) })) });
     } catch (err) {
       // Give the words back so nothing typed is lost.
       setChats((c) => ({ ...c, [ask]: before }));

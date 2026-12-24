@@ -46,11 +46,11 @@ describe("the course login", () => {
     expect(await as(US, "select id from profiles")).toBe(2);
     expect(await as(US, "select day from sessions")).toBe(2);
     for (const who of [A, B]) {
-      expect(await as(US, `update sessions set beat = 2 where learner_id = '${who}'`)).toBe(1);
+      expect(await as(US, `update sessions set finished_at = now() where learner_id = '${who}'`)).toBe(1);
       expect(await as(US, `insert into sessions (learner_id, day) values ('${who}', 2)`)).toBe(1);
       expect(await as(US, `update profiles set display_name = 'New', trophy = 'Shoes' where id = '${who}'`)).toBe(1);
       expect(await as(US, `insert into quiz_answers (learner_id, day, question, choice, correct) values ('${who}', 1, 'q', 1, true)`)).toBe(1);
-      expect(await as(US, `insert into journal_entries (learner_id, day, prompt, body) values ('${who}', 1, 'p', 'hello')`)).toBe(1);
+      expect(await as(US, `insert into journal_entries (learner_id, day, prompt, body) values ('${who}', 1, 'new', 'hello')`)).toBe(1);
     }
     expect(await as(US, `update journal_entries set body = 'edited'`)).toBe(1);
   });
@@ -75,7 +75,7 @@ describe("the course login", () => {
 describe("everyone else", () => {
   it("another login sees nothing and changes nothing", async () => {
     for (const t of [...TABLES, "trade_scores"]) expect(await as(X, `select * from ${t}`), t).toBe(0);
-    expect(await as(X, "update sessions set beat = 9")).toBe(0);
+    expect(await as(X, "update sessions set finished_at = now()")).toBe(0);
     expect(await as(X, "update profiles set display_name = 'Ha'")).toBe(0);
     expect(await as(X, "update journal_entries set body = 'Ha'")).toBe(0);
     await denied(X, `insert into sessions (learner_id, day) values ('${A}', 3)`);
@@ -91,6 +91,32 @@ describe("everyone else", () => {
   });
 });
 
+describe("saving a lesson", () => {
+  const P1 = "00000000-0000-4000-8000-000000000001", P2 = "00000000-0000-4000-8000-000000000002";
+  const save = (writer: string, seq: number, version: number, beat: number) =>
+    `select * from save_lesson(1::smallint, false, ${beat}::smallint, 60000, true, '{}', ${version}, '${writer}', ${seq})`;
+  it("keeps the newest save, whichever order they arrive in, and stops two pages overwriting each other", async () => {
+    await db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: US })]);
+      await tx.exec("set local role authenticated");
+      const v = async (sql: string) => (await tx.query<{ version: number }>(sql)).rows[0]?.version ?? null;
+      expect(await v(save(P1, 1, 0, 1))).toBe(1);
+      expect(await v(save(P1, 3, 1, 3))).toBe(2);
+      expect(await v(save(P1, 2, 1, 2)), "an older save arriving late").toBeNull();
+      expect(await v(save(P2, 1, 1, 9)), "another laptop with an old copy").toBeNull();
+      expect((await tx.query("select beat from lesson_progress")).rows).toEqual([{ beat: 3 }]);
+      expect(await v(save(P2, 1, 2, 4)), "another laptop that loaded the newest").toBe(3);
+      expect(await v(save(P1, 4, 2, 5)), "the first laptop is now behind").toBeNull();
+      await tx.rollback();
+    });
+  });
+  it("is closed to other logins", async () => {
+    await denied(X, save(P1, 1, 0, 1));
+    await denied(null, save(P1, 1, 0, 1));
+    expect(await as(X, "select * from lesson_progress")).toBe(0);
+  });
+});
+
 describe("the database's own checks", () => {
   it("allows only two profiles and one course login", async () => {
     await expect(db.exec("insert into profiles (seat, display_name) values ('c', 'Three')")).rejects.toThrow(/check/);
@@ -98,8 +124,13 @@ describe("the database's own checks", () => {
     await expect(db.exec(`insert into course_login (user_id) values ('${X}')`)).rejects.toThrow(/unique/);
     await expect(db.exec(`insert into course_login (only_one, user_id) values (false, '${X}')`)).rejects.toThrow(/check/);
   });
-  it("won't attach a trade to the other person's replay", async () => {
-    await expect(db.exec(trade(B, A, "z", 0))).rejects.toThrow(/foreign key/);
+  it("takes each replay once, whether played alone or together", async () => {
+    const replay = (who: string) => `insert into replays (learner_id, day, activity, symbol, source, chart, setup) values (${who}, 2, 'x', 'EURUSD', 'simulated', '[]', '{}')`;
+    await db.transaction(async (tx) => {
+      await tx.exec(`${replay(`'${A}'`)}; ${replay(`'${B}'`)}; ${replay("null")}`);
+      await expect(tx.exec(replay("null"))).rejects.toThrow(/unique/);
+      await tx.rollback();
+    });
   });
   it("keeps everyone's progress if the login is replaced", async () => {
     await db.transaction(async (tx) => {

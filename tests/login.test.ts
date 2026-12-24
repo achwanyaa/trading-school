@@ -125,7 +125,7 @@ describe("once signed in", () => {
   it("signed-out visitors reach nothing", async () => {
     for (const r of ["active", "connect", "remove"] as const) expect((await send(nobody, r, { provider: "deepseek" })).status, r).toBe(401);
     expect((await send(nobody, "profile", { id: "00000000-0000-4000-8000-000000000000", name: "X", trophy: "" })).status).toBe(401);
-    expect((await send(nobody, "tutor", { question: 0, messages: [{ role: "user", content: "hi" }] })).status).toBe(401);
+    expect((await send(nobody, "tutor", { day: 1, question: 0, messages: [{ role: "user", content: "hi" }] })).status).toBe(401);
   });
   it("AI settings live in the database, with the key encrypted", async () => {
     const { aiSettings } = await import("@/server/ai");
@@ -135,7 +135,7 @@ describe("once signed in", () => {
     expect((rows[0] as { t: string }).t).not.toContain("very-secret");
     expect((await aiSettings().activeConnection())?.key).toBe("sk-very-secret-1234");
     expect((await send(laptop, "remove", { provider: "deepseek" })).settings.active).toBeNull();
-    expect(await send(laptop, "tutor", { question: 0, messages: [{ role: "user", content: "hi" }] })).toEqual({ status: 200, reply: null });
+    expect(await send(laptop, "tutor", { day: 1, question: 0, messages: [{ role: "user", content: "hi" }] })).toEqual({ status: 200, reply: null });
   });
 });
 

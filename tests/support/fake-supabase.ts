@@ -88,20 +88,38 @@ export async function fakeSupabase(port = 0) {
       return `${word(k)} = ${arg(v.slice(3))}`;
     });
     const only = where.length ? ` where ${where.join(" and ")}` : "", back = cols ? ` returning ${cols}` : "", rows = body ? [body].flat() : [], names = Object.keys(rows[0] ?? {}).map(word);
+    // Database functions, such as save_lesson. Named arguments, sent as text and turned into each argument's own type.
+    if (table.startsWith("rpc/")) {
+      const names = Object.keys(body).map(word), fn = word(table.slice(4));
+      const { rows } = await db.query<{ args: string }>("select pg_get_function_identity_arguments(p.oid) as args from pg_proc p where proname = $1", [fn]);
+      if (!rows[0]) throw new Fail(404, "PGRST202", "No such function");
+      const types = new Map(rows[0].args.split(", ").map((a) => [a.split(" ")[0]!, a.split(" ").slice(1).join(" ")]));
+      const list = names.map((n) => {
+        const type = types.get(n);
+        if (!type) throw new Fail(404, "PGRST202", `No argument ${n}`);
+        const v = body[n];
+        return `${n} => ${arg(type === "jsonb" ? JSON.stringify(v) : Array.isArray(v) ? `{${v.join(",")}}` : v === null ? null : String(v))}::text::${type}`;
+      });
+      return run(`select * from public.${fn}(${list.join(", ")})`);
+    }
     let sql = `select ${cols || "*"} from public.${word(table)}${only}`;
     if (req.method === "PATCH") sql = `update public.${word(table)} set ${names.map((n) => `${n} = ${arg(body[n])}`).join(", ")}${only}${back}`;
     if (req.method === "POST") {
       const merge = String(req.headers.prefer).includes("merge-duplicates") ? ` on conflict (${word(query.get("on_conflict") ?? "name")}) do update set ${names.map((n) => `${n} = excluded.${n}`).join(", ")}` : "";
       sql = `insert into public.${word(table)} (${names.join(", ")}) values ${rows.map((r) => `(${names.map((n) => arg(r[n])).join(", ")})`).join(", ")}${merge}${back}`;
     }
-    try {
-      return await db.transaction(async (tx) => {
-        await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(sub ? { sub } : {})]);
-        await tx.exec(`set local role ${role}`);
-        return (await tx.query(sql, args)).rows;
-      });
-    } catch (e: any) {
-      throw new Fail(e.code === "42501" ? 403 : e.code === "23505" ? 409 : 400, e.code ?? "unknown", e.message);
+    return run(sql);
+
+    async function run(text: string) {
+      try {
+        return await db.transaction(async (tx) => {
+          await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(sub ? { sub } : {})]);
+          await tx.exec(`set local role ${role}`);
+          return (await tx.query(text, args)).rows;
+        });
+      } catch (e: any) {
+        throw new Fail(e.code === "42501" ? 403 : e.code === "23505" ? 409 : 400, e.code ?? "unknown", e.message);
+      }
     }
   }
 

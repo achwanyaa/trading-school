@@ -1,6 +1,6 @@
 // Plays a list of decisions against past candles. The browser and the server run this same code,
 // so the server can work out every result itself from the decisions alone.
-import { type AccountSpec, DAY_OFFSET_HOURS, type LossLimits, type SymbolSpec } from "./config";
+import { type AccountSpec, DAY_OFFSET_HOURS, type LossLimits, ROLLOVER_UTC_HOUR, type SwapRates, type SymbolSpec } from "./config";
 import { convert, direction, lotRules, margin, profit, type Rates, riskOf, type Side, stopOutReached, unitsOf } from "./money";
 
 export type Ohlc = { o: number; h: number; l: number; c: number };
@@ -23,6 +23,8 @@ export type ReplaySetup = {
   candles: Candle[];
   rates: Rates;
   limits: LossLimits;
+  /** Left out means trades cost nothing to hold overnight. */
+  swap?: SwapRates;
 };
 
 export type ExitReason = "stop" | "target" | "manual" | "stop_out" | "end";
@@ -35,8 +37,8 @@ export type ClosedTrade = {
   /** Planned loss as a percent of the balance when the order was placed. Null with no stop. */
   riskPct: number | null;
   balanceBefore: number;
-  /** net = movement − spreadCost − commission */
-  net: number; movement: number; spreadCost: number; commission: number;
+  /** net = movement − spreadCost − commission + swap */
+  net: number; movement: number; spreadCost: number; commission: number; swap: number;
   /** Price jumped past the stop or target, so it filled at the next price. */
   gapped: boolean;
   /** Stop and target were both inside one candle, so we assumed the stop. */
@@ -45,6 +47,8 @@ export type ClosedTrade = {
 export type ReplayResult = {
   trades: ClosedTrade[];
   rejected: { id: string; at: number; reason: string }[];
+  /** Orders that never filled and weren't cancelled. */
+  waiting: string[];
   balance: number;
   lowestBalance: number;
   wentBelowFloor: boolean;
@@ -58,6 +62,16 @@ type Position = Omit<ClosedTrade, "closedAt" | "exit" | "reason" | "net" | "move
 };
 
 const dayOf = (time: number) => Math.floor((time + DAY_OFFSET_HOURS * 3_600_000) / 86_400_000);
+/** How many nights' swap fall after `from`, up to and including `to`. Weekends have none, because one weekday counts three times. */
+export function swapNights(from: number, to: number, tripleWeekday: number): number {
+  const DAY = 86_400_000, shift = ROLLOVER_UTC_HOUR * 3_600_000;
+  let nights = 0;
+  for (let d = Math.floor((from - shift) / DAY) + 1; d * DAY + shift <= to; d++) {
+    const weekday = new Date(d * DAY + shift).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) nights += weekday === tripleWeekday ? 3 : 1;
+  }
+  return nights;
+}
 const isPrice = (n: number | undefined) => n === undefined || (Number.isFinite(n) && n > 0);
 /** You close a buy at the bid and a sell at the ask. */
 const exitSide = (side: Side, k: Candle) => (side === "buy" ? k.bid : k.ask);
@@ -76,7 +90,7 @@ export function runReplay(setup: ReplaySetup, actions: Action[]): ReplayResult {
   const used = new Set<string>();
 
   const value = (p: Position, price: number) =>
-    profit({ symbol, side: p.side, lots: p.lots, entry: p.entry, exit: price, account, rates }) - p.lots * account.commissionPerLot;
+    profit({ symbol, side: p.side, lots: p.lots, entry: p.entry, exit: price, account, rates }) - p.lots * account.commissionPerLot + p.swap;
   const heldMargin = () => positions.reduce((sum, p) => sum + p.margin, 0);
   const equityAt = (priceOf: (p: Position) => number) => positions.reduce((sum, p) => sum + value(p, priceOf(p)), balance);
 
@@ -86,7 +100,7 @@ export function runReplay(setup: ReplaySetup, actions: Action[]): ReplayResult {
     const commission = p.lots * account.commissionPerLot;
     const net = value(p, price);
     const { entrySpread: _, margin: __, ...shown } = p;
-    trades.push({ ...shown, closedAt: at, exit: price, reason, net, movement: net + spreadCost + commission, spreadCost, commission, gapped: false, unclear: false, ...note });
+    trades.push({ ...shown, closedAt: at, exit: price, reason, net, movement: net + spreadCost + commission - p.swap, spreadCost, commission, gapped: false, unclear: false, ...note });
     positions = positions.filter((x) => x !== p);
     balance += net;
     lowestBalance = Math.min(lowestBalance, balance);
@@ -103,7 +117,7 @@ export function runReplay(setup: ReplaySetup, actions: Action[]): ReplayResult {
     const p: Position = {
       id: o.a.id, side: o.a.side, lots: o.a.lots, setup: o.a.setup ?? null, openedAt: at, entry: price,
       initialStop: o.a.stop ?? null, stop: o.a.stop ?? null, target: o.a.target ?? null,
-      stopLoosened: false, riskPct: o.riskPct, balanceBefore: balance, entrySpread: spread, margin: need,
+      stopLoosened: false, riskPct: o.riskPct, balanceBefore: balance, swap: 0, entrySpread: spread, margin: need,
     };
     positions.push(p);
     return p;
@@ -277,6 +291,10 @@ export function runReplay(setup: ReplaySetup, actions: Action[]): ReplayResult {
       dayStart = equityLine.at(-1) ?? startBalance;
       dayHalted = false;
     }
+    if (setup.swap && at) {
+      const nights = swapNights(candles[at - 1]!.time, k.time, setup.swap.tripleWeekday);
+      for (const p of positions) p.swap += setup.swap[p.side] * p.lots * nights;
+    }
     processCandle(k, at);
     const atClose = () => equityAt((p) => exitSide(p.side, k).c);
     checkLimits(atClose());
@@ -289,8 +307,9 @@ export function runReplay(setup: ReplaySetup, actions: Action[]): ReplayResult {
     equityLine.push(atClose());
   });
 
+  const left = waiting.map((w) => w.a.id);
   const last = candles.at(-1);
   if (last) for (const p of [...positions]) close(p, candles.length - 1, exitSide(p.side, last).c, last.ask.c - last.bid.c, "end");
 
-  return { trades, rejected, balance, lowestBalance, wentBelowFloor: limits.floor !== null && lowestBalance < limits.floor, equity: equityLine };
+  return { trades, rejected, waiting: left, balance, lowestBalance, wentBelowFloor: limits.floor !== null && lowestBalance < limits.floor, equity: equityLine };
 }

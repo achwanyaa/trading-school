@@ -50,6 +50,13 @@ export const DEFAULT_LIMITS: LossLimits = { dailyHaltPct: 3.5, totalStopPct: 5, 
 /** Nairobi is three hours ahead of UTC all year. A trading day here starts at midnight Nairobi time. */
 export const DAY_OFFSET_HOURS = 3;
 
+/** Paid or earned per lot for each night a trade stays open, in the account's currency. Minus means you pay. */
+export type SwapRates = { buy: number; sell: number; /** 0 is Sunday. This night counts three times, to cover the weekend. */ tripleWeekday: number };
+/** Example rates for lessons. Every broker sets its own, and they change. */
+export const EXAMPLE_SWAP: SwapRates = { buy: -7, sell: 3, tripleWeekday: 3 };
+/** 5pm in New York in winter, which is 01:00 in Nairobi. */
+export const ROLLOVER_UTC_HOUR = 22;
+
 export type ScoreWeights = { setup: number; risk: number; stopFirst: number; stopKept: number; exit: number };
 export const SCORE_WEIGHTS: ScoreWeights = { setup: 20, risk: 30, stopFirst: 20, stopKept: 15, exit: 15 };
 export const RISK_BREAK_CAP = 70;

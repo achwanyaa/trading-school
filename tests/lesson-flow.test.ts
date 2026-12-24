@@ -1,0 +1,204 @@
+// Plays lessons through the real routes, against the stand-in Supabase with the real tables and rules.
+import { randomBytes, randomUUID } from "node:crypto";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { lessonFor } from "@/content/lessons";
+import { pause, resume, start, timeLeft, wake } from "@/lib/lesson/clock";
+import { cheapestHour, spreadDay } from "@/lib/lesson/hunt";
+import { chartFor, recentMove } from "@/lib/lesson/run";
+import { emptyState, type LessonState, type SavedRun } from "@/lib/lesson/state";
+import { type ReplaySpec, type Seat, stepsIn } from "@/lib/lesson/types";
+import { twoAccounts } from "@/app/lesson/[day]/openers";
+import { fakeSupabase } from "./support/fake-supabase.ts";
+
+const jar = new Map<string, string>();
+let signedOut = false;
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => (signedOut ? [] : [...jar].map(([name, value]) => ({ name, value }))), set: (n: string, v: string) => jar.set(n, v) }) }));
+
+let fake: Awaited<ReturnType<typeof fakeSupabase>>;
+const ROUTES = { setup: () => import("@/app/api/setup/route"), open: () => import("@/app/api/lesson/open/route"), save: () => import("@/app/api/lesson/save/route"), finish: () => import("@/app/api/lesson/finish/route") };
+async function send(route: keyof typeof ROUTES, body: unknown) {
+  const res = await (await ROUTES[route]()).POST(new Request("http://x/", { method: "POST", headers: { host: "127.0.0.1:3000", origin: "http://127.0.0.1:3000", "content-type": "application/json" }, body: JSON.stringify(body) }));
+  return { status: res.status, ...(await res.json()) };
+}
+const rows = async (sql: string) => (await fake.db.query<any>(sql)).rows;
+const writer = randomUUID();
+let seq = 0;
+const save = (day: number, state: LessonState, more: object = {}) =>
+  send("save", { day, beat: lessonFor(day)!.beats.length - 1, leftMs: 60_000, running: false, state, version: 0, writer, seq: ++seq, ...more });
+const on = (date: string) => vi.setSystemTime(new Date(`${date}T15:00:00Z`));
+
+beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date() });
+  fake = await fakeSupabase();
+  vi.stubEnv("SUPABASE_URL", fake.url);
+  vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", fake.keys.publishable);
+  vi.stubEnv("SUPABASE_SECRET_KEY", fake.keys.secret);
+  on("2026-12-28");
+  expect((await send("setup", { nameA: "One", trophyA: "", nameB: "Two", trophyB: "", email: "us@example.com", password: randomBytes(9).toString("hex") })).status).toBe(200);
+}, 60_000);
+afterAll(async () => { vi.useRealTimers(); vi.unstubAllEnvs(); await fake?.close(); });
+beforeEach(() => { signedOut = false; });
+/** The course runs into January, so the sign-in from December has to be renewed. */
+const renew = async () => {
+  const { userClient } = await import("@/server/supabase");
+  await (await userClient()).auth.refreshSession();
+};
+
+const quizState = (day: number, here: Seat[], wrong: string[] = []): LessonState => {
+  const s = emptyState(here);
+  for (const step of stepsIn(lessonFor(day)!)) if (step.activity === "quiz") {
+    s.quiz[step.id] = Object.fromEntries(here.map((seat) => [seat, Object.fromEntries(step.questions.map((q) => [q.id, { first: wrong.includes(q.id) ? (q.answer + 1) % q.options.length : q.answer, last: q.answer }]))]));
+  }
+  return s;
+};
+const runOf = (day: number, id: string) => { const s = stepsIn(lessonFor(day)!).find((x) => x.id === id); if (s?.activity !== "replay") throw new Error(id); return s.run; };
+/** Follows the practice rule with a 9-pip stop. */
+function trades(run: ReplaySpec, seat: Seat | null, when: number[], at: number): SavedRun {
+  const candles = chartFor(run, seat, 0);
+  return { attempt: 0, at, vetoes: [], actions: when.map((w, i) => {
+    const buy = recentMove(run, candles, w)! > 0, k = candles[w]!, e = buy ? k.ask.c : k.bid.c, s = buy ? 1 : -1;
+    return { type: "open", id: `t${i + 1}`, at: w, side: buy ? "buy" : "sell", lots: 0.01, stop: Number((e - s * 0.0009).toFixed(5)), target: Number((e + s * 0.0009).toFixed(5)) };
+  }) };
+}
+
+describe("the clock", () => {
+  it("runs, pauses and stops at zero", () => {
+    const c = start({ leftMs: 10_000, since: null }, 1000);
+    expect(timeLeft(c, 5000)).toBe(6000);
+    expect(pause(c, 5000)).toEqual({ leftMs: 6000, since: null });
+    expect(timeLeft(c, 99_000)).toBe(0);
+  });
+  it("carries on after a refresh, and comes back paused after a closed laptop", () => {
+    const saved = { left_ms: 60_000, running_since: "2027-01-04T15:00:00Z" }, t = Date.parse(saved.running_since);
+    expect(resume(saved, t + 4000)).toEqual({ leftMs: 56_000, since: t + 4000 });
+    expect(resume(saved, t + 3_600_000)).toEqual({ leftMs: 60_000, since: null });
+    expect(resume({ left_ms: 5, running_since: null }, t)).toEqual({ leftMs: 5, since: null });
+  });
+  it("doesn't count the time a laptop slept", () => {
+    const c = { leftMs: 600_000, since: 0 };
+    expect(wake(c, 10_000, 70_000)).toBe(c);
+    expect(wake(c, 10_000, 4_000_000)).toEqual({ leftMs: 590_000, since: null });
+  });
+});
+
+describe("numbers the screens promise", () => {
+  it("Tuesday's opening: Amani makes $30 and Baraka is closed during the dip", () => {
+    const [amani, baraka] = twoAccounts().runs;
+    expect(amani!.balance).toBeCloseTo(230, 6);
+    expect(baraka!.trades[0]).toMatchObject({ reason: "stop_out" });
+    expect(baraka!.balance).toBeCloseTo(68.75, 6);
+    expect(baraka!.trades[0]!.closedAt).toBeLessThan(30);
+  });
+  it("Wednesday's hidden day has one cheapest hour, in the evening in Nairobi", () => {
+    const hunt = stepsIn(lessonFor(3)!).find((s) => s.activity === "hour_hunt")!;
+    const day = spreadDay((hunt as { seed: number }).seed), best = cheapestHour(day);
+    expect(day.filter((x) => x === day[best])).toHaveLength(1);
+    expect(best).toBeGreaterThanOrEqual(14);
+    expect(best).toBeLessThanOrEqual(18);
+    expect(day.indexOf(Math.max(...day))).toBe(1);
+  });
+});
+
+describe("before the course", () => {
+  it("a trial run saves its place but records nothing", async () => {
+    const s = quizState(1, ["a", "b"]);
+    expect(await save(1, s, { beat: 2 })).toMatchObject({ status: 200, version: 1 });
+    expect((await send("finish", { day: 1 })).status, "not at the end yet").toBe(400);
+    const o = await send("open", { day: 1 });
+    expect(o.saved).toMatchObject({ beat: 2, left_ms: 60_000, running_since: null, state: s });
+    await save(1, s);
+    expect(await send("finish", { day: 1 })).toEqual({ status: 200, recorded: false });
+    expect(await rows("select * from sessions")).toEqual([]);
+    expect(await rows("select * from quiz_answers")).toEqual([]);
+  });
+  it("refuses signed-out visitors, unwritten days and a broken state", async () => {
+    expect((await send("open", { day: 60 })).status).toBe(404);
+    expect((await save(1, { ...emptyState(["a"]), here: ["z"] } as never)).status).toBe(400);
+    expect((await save(1, emptyState(["a"]), { beat: 25 })).status).toBe(400);
+    signedOut = true;
+    for (const r of ["open", "finish"] as const) expect((await send(r, { day: 1 })).status).toBe(401);
+    expect((await save(1, emptyState(["a"]))).status).toBe(401);
+  });
+});
+
+describe("the first three days", () => {
+  it("Monday: starts clean, records first answers and journals once, and never opens Tuesday early", async () => {
+    on("2027-01-04");
+    await renew();
+    expect((await send("open", { day: 1 })).saved, "the trial isn't carried over").toBeNull();
+    expect((await send("open", { day: 2 })).status).toBe(403);
+    expect((await save(2, emptyState(["a"]))).status).toBe(403);
+    const s = quizState(1, ["a", "b"], ["d1-q3"]);
+    s.quiz["d1-quiz"]!.b!["d1-q3"]!.first = 1;
+    s.journal["d1-journal"] = { a: ["Spread surprised me"], b: ["  "] };
+    s.runs["d1-market:a"] = { attempt: 2, at: 200, vetoes: [], earned: [0], actions: [{ type: "open", id: "t1", at: 130, side: "buy", lots: 0.1 }, { type: "close", id: "t1", at: 150 }] };
+    await save(1, s);
+    expect(await send("finish", { day: 1 })).toEqual({ status: 200, recorded: true });
+    expect(await rows("select count(*)::int n, count(*) filter (where correct)::int ok from quiz_answers")).toEqual([{ n: 8, ok: 7 }]);
+    expect(await rows("select body from journal_entries")).toEqual([{ body: "Spread surprised me" }]);
+    const [r] = await rows("select activity, source, jsonb_array_length(chart->'candles') as n, decisions from replays");
+    expect(r).toMatchObject({ activity: "d1-market", source: "simulated", n: 201, decisions: { at: 200 } });
+    expect(await rows("select * from trades"), "Monday isn't scored").toEqual([]);
+    expect((await send("finish", { day: 1 })).status).toBe(409);
+    expect(await rows("select count(*)::int n from quiz_answers")).toEqual([{ n: 8 }]);
+    expect((await send("open", { day: 1 })).finished).toEqual(["a", "b"]);
+  });
+
+  it("Tuesday: brings back missed questions, and scores each trade for whoever made it", async () => {
+    on("2027-01-05");
+    const o = await send("open", { day: 2 });
+    expect(o.missed.a.map((q: { id: string }) => q.id)).toEqual(["d1-q3"]);
+    expect(o.missed.b).toEqual([]);
+    const s = quizState(2, ["a", "b"]), run = runOf(2, "d2-replay");
+    s.quiz["d2-recall"]!.a!["d1-q3"] = { first: 1, last: 1 };
+    s.runs["d2-replay:both"] = trades(run, null, Array.from({ length: 12 }, (_, i) => 45 + i * 60), 860);
+    await save(2, s);
+    expect(await send("finish", { day: 2 })).toMatchObject({ status: 200, recorded: true });
+    expect(await rows("select p.seat, count(*)::int n, avg(score)::int score from trades t join profiles p on p.id = t.learner_id group by 1 order by 1")).toEqual([{ seat: "a", n: 10, score: 100 }, { seat: "b", n: 2, score: 100 }]);
+    expect(await rows("select learner_id from replays where day = 2")).toEqual([{ learner_id: null }]);
+    expect(await rows("select average, trades from trade_scores order by trades")).toEqual([{ average: 100, trades: 2 }, { average: 100, trades: 10 }]);
+    on("2027-01-06");
+    expect((await send("open", { day: 3 })).missed.a, "answered right on Tuesday").toEqual([]);
+  });
+
+  it("Wednesday alone: works, then the other can catch up later", async () => {
+    const run = runOf(3, "d3-replay"), one = quizState(3, ["a"]);
+    one.runs["d3-replay:a"] = trades(run, "a", [45, 120, 200], 400);
+    await save(3, one);
+    expect(await send("finish", { day: 3 })).toMatchObject({ recorded: true });
+    const o = await send("open", { day: 3 });
+    expect(o.finished).toEqual(["a"]);
+    const two = quizState(3, ["b"]);
+    two.runs["d3-replay:b"] = trades(run, "b", [45], 200);
+    on("2027-01-10");
+    await renew();
+    await save(3, two);
+    expect(await send("finish", { day: 3 })).toMatchObject({ recorded: true });
+    expect(await rows("select count(*)::int n from replays where day = 3")).toEqual([{ n: 2 }]);
+  });
+
+  it("won't record impossible trades, and leaves nothing half done", async () => {
+    await fake.db.exec("delete from sessions where day = 2; delete from replays where day = 2; delete from quiz_answers where day = 2");
+    const run = runOf(2, "d2-replay"), s = quizState(2, ["a", "b"]);
+    s.runs["d2-replay:both"] = trades(run, null, Array.from({ length: 24 }, (_, i) => 45 + i * 35), 890);
+    await save(2, s);
+    expect((await send("finish", { day: 2 })).status, "24 trades when 20 are allowed").toBe(400);
+    s.runs["d2-replay:both"] = { ...trades(run, null, [45], 60), at: 99_999 };
+    await save(2, s);
+    expect((await send("finish", { day: 2 })).status).toBe(400);
+    expect(await rows("select count(*)::int n from sessions where day = 2")).toEqual([{ n: 0 }]);
+    // A clash partway through undoes everything before it.
+    const [a] = await rows("select id from profiles where seat = 'a'");
+    await fake.db.exec(`insert into quiz_answers (learner_id, day, question, choice, correct) values ('${a.id}', 2, 'd2-r1', 0, false)`);
+    await save(2, quizState(2, ["a", "b"]));
+    expect((await send("finish", { day: 2 })).status).toBe(500);
+    expect(await rows("select count(*)::int n from sessions where day = 2")).toEqual([{ n: 0 }]);
+  });
+
+  it("the browser can't record a finish or a score by itself", async () => {
+    const { userClient } = await import("@/server/supabase");
+    const db = await userClient();
+    expect((await db.rpc("finish_lesson", { p_day: 5, p_learners: [], p_answers: [], p_journal: [], p_replays: [], p_trades: [] })).error?.code).toBe("42501");
+  });
+});
