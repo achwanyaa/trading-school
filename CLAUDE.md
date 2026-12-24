@@ -1,0 +1,37 @@
+# Forex course for two
+
+Full brief: `docs/HANDOFF.md`. Days: `docs/curriculum.json`. Look, wording and Lesson 1 logic: `docs/prototype.html`.
+
+## Rules that last
+- One lesson player, many data files. Never hand-code a page per lesson.
+- Reward decisions, not profit. Show the score first, then the money. Money never adds points.
+- Teach maths for understanding; an AI does the calculating.
+- Demo only until week 18. Tests are gates: dates move, tests don't.
+- The app never places real trades and never stores a trading password.
+- Separate from the owner's company: don't use its code, database, Supabase projects or repos.
+
+## Trade engine
+- Plain TypeScript, no UI or database imports. Write tests first; every check value in HANDOFF section 6 must pass.
+- Buy at ask and close at bid; sell at bid and close at ask. Work out profit in the quote currency, then convert.
+- Stop and target inside one candle: the stop was hit first. A gapped stop fills at the next available price.
+- Round size down to the lot step. If the smallest size risks too much, refuse and say why.
+- Contract sizes, pip sizes, lot steps, risk limits and score weights live in config.
+- The server works out scores. Never trust one from the browser.
+
+## AI tutor
+- Providers: Claude, OpenAI, NVIDIA, DeepSeek. Keys are pasted at `/settings/ai`, tested with a real message, then saved encrypted.
+- Keys are read on the server only. Never send one back to the browser, log it or commit it.
+- Model names come from each provider's live list. Don't hard-code a list of them.
+- With no key the app must still work: tell the learners to explain it to each other.
+- Never gives trade signals, predicts prices or promises profit.
+
+## Look and words
+- Matatu yellow, blue and red; Bowlby One headings, Figtree text.
+- Plain English, short sentences, every term explained the first time.
+- Respect reduced motion. Anything that moves by itself gets a pause button.
+- Label simulated prices as simulated. Show missing or delayed data honestly.
+
+## Working here
+- `npm run setup` once, then `npm run dev`. Check with `npm test` and `npm run typecheck`.
+- `.env.setup` holds the owner's Supabase access token. Never open or print it; scripts read it. Check it with `node scripts/supabase-check.mjs`.
+- Ask before creating a remote, pushing, deploying or creating a Supabase project.

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forex course for two</title>
+<meta name="claude:search" content="A 26-week forex course for two learners with a playable Lesson 1. Each learner drives a matatu along the route by ticking off weeks; there is a two-hour session timer, a risk simulator, a live practice market, a forex bureau game, a quiz and an AI tutor that marks your explanations. Bright yellow and blue. Also: trading syllabus, study tracker, learn forex.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14120d);--ink:light-dark(#17130b,#f6f0e0);--soft:light-dark(#fff3c4,#28220f);--line:light-dark(#d9cfae,#4a4128);--blue:light-dark(#1d3fbb,#9db2ff);--red:light-dark(#c8102e,#ff8080);--yel:#ffcb1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0 0 14px;text-wrap:balance}
+h1{font-size:clamp(32px,5.4vw,52px)}h2{font-size:clamp(24px,3.4vw,34px)}h3{font-size:20px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 14px;max-width:66ch}a{color:var(--blue)}
+.band{padding:clamp(30px,4.5vw,60px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+.yel{background:var(--yel);color:#17130b}.yel a{color:#17130b}.soft{background:var(--soft)}
+button,select,input{font:inherit;font-size:16px}button,select{min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:8px 16px;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}[hidden]{display:none!important}html{scroll-padding-top:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+nav{background:#17130b;padding:0 max(5vw,16px)}nav .in{display:flex;gap:6px}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:12px 14px;min-height:48px}nav a[aria-current]{background:var(--yel);color:#17130b}
+.hero{padding-bottom:20px}.hero .in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 48px;align-items:end}.hero p{margin-bottom:0}
+.who{display:grid;gap:10px}.who label,.who .l{font-weight:600}.who .seg button{background:transparent;color:#17130b;border-color:#17130b;text-align:left;line-height:1.25;padding:8px 12px;overflow-wrap:anywhere}.who .seg small{display:block;font-weight:400;font-size:14px}
+.who .seg [aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}.who input{width:100%;min-height:44px;border:2px solid #17130b;border-radius:10px;background:#fff;color:#17130b;padding:8px 12px}
+.seg{display:flex;gap:8px}.seg button{flex:1;font-weight:800}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.scene{--w:clamp(112px,17vw,196px);position:relative;height:calc(var(--w)*1.02 + 128px);background:var(--yel);overflow:hidden}
+.scene>svg{position:absolute;left:0;bottom:calc(var(--w)*.72 + 14px);width:100%;height:150px}
+.tar{position:absolute;inset:auto 0 0 0;height:calc(var(--w)*.72 + 16px);background:#2a2720}.tar::after{content:"";position:absolute;left:0;right:0;top:50%;height:4px;background:repeating-linear-gradient(90deg,#fff 0 34px,transparent 34px 62px)}
+.trk{position:absolute;inset:0 44px 0 12px}
+.van{position:absolute;left:calc(var(--p)*(100% - var(--w)));width:var(--w);height:calc(var(--w)*.52);padding:0;border:0;background:none;min-height:0;transition:left 2s cubic-bezier(.4,0,.2,1)}
+.van svg{display:block;width:100%;height:100%;overflow:visible}#van-a{bottom:calc(var(--w)*.36 + 8px)}#van-b{bottom:4px}
+.van .bod{animation:bob .9s ease-in-out infinite alternate}.van.go .bod{animation-duration:.18s}.van .wh{transform-box:fill-box;transform-origin:center}.van.go .wh{animation:roll .5s linear infinite}
+@keyframes bob{to{transform:translateY(-3px)}}@keyframes roll{to{transform:rotate(360deg)}}
+.flag{position:absolute;bottom:calc(var(--w)*.72 + 14px);left:calc(var(--p)*(100% - var(--w)) + var(--w));width:4px;height:66px;background:#17130b;padding:0}.flag b{position:absolute;left:4px;top:0;background:#fff;color:#17130b;font-size:15px;line-height:1;padding:7px 9px;border:2px solid #17130b;border-left:0;transition:background .4s}.flag.ok b{background:var(--c);color:#fff}
+.cl{animation:drift 60s linear infinite alternate}@keyframes drift{to{transform:translateX(220px)}}
+.road{background:#2a2720;color:#fff;padding:16px max(5vw,16px) 24px}
+.stops{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;list-style:none;padding:0;margin:0 auto}
+.stops a{display:block;color:#fff;text-decoration:none;font-weight:600;line-height:1.25;padding:4px 0}.stops b{display:block;color:var(--yel);font-size:14px;margin-bottom:3px}
+.conf{position:fixed;z-index:9;top:-20px;width:10px;height:16px;pointer-events:none;animation:fall 2.4s ease-in forwards}@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(720deg)}}
+@media(max-width:760px){.hero .in{grid-template-columns:minmax(0,1fr)}.stops{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}}
+@media (prefers-reduced-motion:reduce){.conf{display:none}}
+</style>
+<nav aria-label="Course"><div class="in"><a href="#plan">Course plan</a><a href="#lesson-1">Lesson 1</a></div></nav>
+
+<main class="view" id="plan">
+<header class="band yel hero"><div class="in"><div>
+<h1>From “what’s a pip?” to running a bot farm</h1>
+<p>Two hours a day for 26 weeks, 4 January to 4 July 2027. Tick off each week below and your matatu moves. <b id="count"></b></p></div>
+<div class="who"><span class="l">Who’s studying on this device?</span><div class="seg" id="who"></div>
+<label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off"><span id="stat" role="status" style="font-size:14px"></span></div>
+</div></header>
+<div class="scene"><svg viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="980" cy="46" r="34" fill="#fff3b0"/><g class="cl" fill="#fff" opacity=".8"><path d="M150 44q4-20 26-18 12-18 32-6 24-4 24 24zM640 30q4-16 22-14 10-14 26-5 20-3 20 19z"/></g>
+<path d="M0 150V104Q130 66 270 98T560 88T860 96T1200 76V150Z" fill="#f2b200"/>
+<g fill="#d99a00"><path d="M430 150V70h34v80zM470 150V44h30v106zM506 150V84h40v66zM552 150V28q16-12 32 0v122zM590 150V62h36v88zM632 150V92h44v58z"/></g>
+<g fill="#ffe487"><path d="M438 80h6v8h-6zM450 80h6v8h-6zM438 98h6v8h-6zM478 56h5v8h-5zM488 74h5v8h-5zM478 92h5v8h-5zM560 44h6v8h-6zM572 62h6v8h-6zM560 80h6v8h-6zM598 76h6v8h-6zM612 94h6v8h-6zM642 104h6v8h-6z"/></g>
+<g fill="#5b6b1e"><path d="M96 86q10-22 60-22t62 22q-60 10-122 0zM840 92q8-18 50-18t52 18q-50 9-102 0zM1080 82q10-22 58-22t60 22q-58 10-118 0z"/></g>
+<g fill="none" stroke="#5a3d12" stroke-width="6"><path d="M156 150V108L124 86M156 112L190 86M890 150V112L866 92M890 114L916 92M1138 150V106L1108 84M1138 110L1170 84"/></g>
+<path d="M0 150V138Q300 126 600 138T1200 134V150Z" fill="#c98b00"/></svg>
+<div class="tar"></div><div class="trk" id="trk"></div></div>
+<div class="road"><ol class="stops in" id="stops"></ol></div>
+
+<style>
+.day{display:grid;grid-template-columns:minmax(104px,10fr) 25fr 25fr 40fr minmax(104px,15fr);gap:4px;margin:20px 0 0;padding:0;list-style:none}
+.day li{position:relative;overflow:hidden;background:var(--blue);color:light-dark(#fff,#14120d);padding:14px 12px;line-height:1.3;font-size:15px}.day b{display:block;font-size:22px}
+.day li:nth-child(4){background:var(--yel);color:#17130b}
+.day li::after{content:"";position:absolute;left:0;bottom:0;height:7px;width:calc(var(--f,0)*100%);background:var(--red)}.day li.on{outline:4px solid var(--ink);outline-offset:-4px}.day li.past{opacity:.55}
+.clock{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:18px}.clock b{font:400 34px/1 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums}
+@media(max-width:820px){.day{grid-template-columns:minmax(0,1fr)}.day li{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;padding:10px 12px}.day b{font-size:19px}}
+</style>
+<section class="band"><div class="in"><h2>Every day has the same two hours</h2>
+<p>Do it together. The beginner explains the lesson back at the end, and the experienced trader may only ask questions. If you can’t teach it, you repeat it.</p>
+<ol class="day" id="day"><li><span><b>10 min</b></span><span>Recall yesterday without notes</span></li><li><span><b>25 min</b></span><span>One short lesson</span></li><li><span><b>25 min</b></span><span>Exercise with an AI, then check its answer</span></li><li><span><b>45 min</b></span><span>Charts and demo trading, each on your own account</span></li><li><span><b>15 min</b></span><span>Journal and teach it back</span></li></ol>
+<div class="clock"><b id="tm">2:00:00</b><button id="tgo">Start today’s session</button><button id="tsk">Next block</button><button id="trs">Reset</button><span id="tnow"></span></div>
+<p style="margin-top:18px">Saturday is for reviewing the week’s trades. Sunday is for catching up and planning, and it’s the first day to drop when life gets busy.</p></div></section>
+
+<style>
+.ph{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px 44px;padding:30px 0;border-top:3px solid var(--ink)}
+.ph ul{list-style:none;margin:0;padding:0}.ph li{display:grid;grid-template-columns:88px minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.ph li:last-child{border:0}
+.ph time{font-weight:800;color:var(--blue);line-height:1.3}.ph time small{display:block;font-weight:400;font-size:14px;color:var(--ink)}
+.ph li b{display:block}.gate{background:var(--soft);padding:14px 16px;border-radius:10px;font-size:16px}.gate b{display:block}.gate button{margin-top:10px}
+.tick{width:48px;height:48px;border-radius:50%;padding:0;font-weight:800;line-height:1}.tick[aria-pressed=true],.gate [aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}.ph li.now{background:var(--soft);box-shadow:0 0 0 8px var(--soft)}.mate{font-size:14px;font-weight:600}
+@media(max-width:760px){.ph{grid-template-columns:minmax(0,1fr)}.ph li{grid-template-columns:66px minmax(0,1fr) auto}}
+</style>
+<section class="band" style="padding-top:0"><div class="in"><h2>Six stages, and a test before each move</h2>
+<p>Miss a test and you repeat the weak week. The dates move; the test doesn’t.</p><div id="phases"></div></div></section>
+
+<style>.math td,.math th{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}.math{width:100%;border-collapse:collapse;margin-top:8px}
+.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.two b.n{display:block;font:400 30px/1.1 "Bowlby One",Impact,sans-serif;margin-bottom:6px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}.math thead{display:none}.math tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}.math td{display:block;border:0;padding:2px 0}.math td:first-child{font-weight:800}.math td:nth-child(2)::before{content:"AI: ";font-weight:600}.math td:nth-child(3)::before{content:"You: ";font-weight:600}}</style>
+<section class="band soft"><div class="in"><h2>AI does the sums, you catch the mistakes</h2>
+<p>You won’t derive formulas. You do need to know what goes in, what a sensible answer looks like, and how it goes wrong, because an AI can give a wrong number with full confidence.</p>
+<table class="math"><thead><tr><th>Topic</th><th>What the AI does</th><th>What you must be able to spot</th></tr></thead><tbody>
+<tr><td>Position size</td><td>Turns risk % and stop distance into lots</td><td>A lot size ten times too big, or the wrong pip size on yen pairs</td></tr>
+<tr><td>Expectancy</td><td>Average result per trade, after costs</td><td>Spread or commission left out</td></tr>
+<tr><td>Backtest</td><td>Writes and runs the test</td><td>Settings tuned until the past looks perfect</td></tr>
+<tr><td>Monte Carlo</td><td>Reshuffles your trades thousands of times</td><td>Judging by the average path and ignoring the bad ones</td></tr>
+<tr><td>GARCH</td><td>Forecasts how much price may move</td><td>Someone reading it as which way price will move</td></tr></tbody></table></div></section>
+
+<style>.mc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:24px 44px}.mc svg{display:block;width:100%;height:300px}.mc label{font-weight:600;display:block}.mc output{font-weight:800}.big{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:12px}.big b{display:block;font:400 38px/1.1 "Bowlby One",Impact,sans-serif}svg text{font-size:13px;fill:var(--ink)}@media(max-width:760px){.mc{grid-template-columns:minmax(0,1fr)}.mc svg{height:240px}}</style>
+<section class="band"><div class="in"><h2>Same strategy, different risk</h2><p>Each line is one possible future of the same strategy over 200 trades. Drag the risk up and watch good strategies hit the wall.</p>
+<div class="mc"><div class="ctl"><div><label for="mr">Risk per trade: <output id="mro"></output></label><input type="range" id="mr" min="0.25" max="5" step="0.25"></div>
+<div><label for="mw">Trades won: <output id="mwo"></output></label><input type="range" id="mw" min="30" max="65" step="1"></div>
+<div><label for="mp">Average win: <output id="mpo"></output></label><input type="range" id="mp" min="0.5" max="3" step="0.1"></div><button id="mgo">Deal new futures</button></div>
+<div><svg id="mc" role="img" aria-label="Forty simulated account paths over 200 trades"></svg><div class="big"><div><b id="mmed"></b>typical result after 200 trades</div><div><b id="mdd"></b>of futures fall 10% below the start, a common prop firm limit</div></div></div></div></div></section>
+
+<section class="band"><div class="in"><h2>Real money comes last, and in steps</h2><div class="two">
+<div><b class="n">Weeks 1–17</b><p>Demo only. Each person keeps a separate account and journal, so one can’t hide behind the other.</p></div>
+<div><b class="n">From week 18</b><p>Cent account, if Test 4 is passed. Risk 0.5% a trade, stop for the day at 3.5% down, stop and review at 5% down in total.</p></div>
+<div><b class="n">After week 26</b><p>Pay for a prop challenge only if the rehearsal passed under that firm’s current rules. Add a second account only after the first is stable.</p></div></div>
+<p style="margin:12px 0 0">Finishing the course gives you the skill to trade and test properly. It can’t promise profit; your own record after costs is the only evidence that counts.</p></div></section>
+</main>
+
+<main class="view" id="lesson-1">
+<header class="band yel"><div class="in"><p style="margin:0 0 6px"><b>Stage 1, week 1, Monday</b> · 25 minutes, then practice</p><h1>What happens when you press Buy</h1>
+<p>By the end you can place a trade, say what you’re betting on, and predict the profit or loss before the screen shows it.</p></div></header>
+
+<style>.les{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px 48px;align-items:center}@media(max-width:760px){.les{grid-template-columns:minmax(0,1fr)}}
+.board{background:#17130b;color:#fff;border-radius:14px;padding:20px 22px;border:6px solid #5b4a1c}.board h3{color:var(--yel)}.board div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 0;border-top:1px solid #54492c;align-items:baseline}.board b{font-size:30px;font-variant-numeric:tabular-nums;color:var(--yel)}.board small{font-size:14px}.board .seg{display:flex;border:0;flex-wrap:wrap}.board button{background:var(--yel);color:#17130b;border-color:var(--yel);font-weight:800}.board button:disabled,.mkt button:disabled{opacity:.4;cursor:default}.board p{margin:0;min-height:3.1em}</style>
+<section class="band"><div class="in les"><div><h2>You’ve already seen a forex trade</h2>
+<p>Here’s a forex bureau and 15,000 shillings. Buy 100 dollars, then sell them straight back.</p><p>Nothing moved, yet you’re down 200 shillings. That gap between the two prices is the <b>spread</b>. It’s how the bureau gets paid, and it’s one way your broker does too.</p>
+<p>Now buy again and let a day pass before you sell. Online trading is the same idea with a smaller gap. You buy one currency by paying with another, and hope to swap back at a better price.</p></div>
+<div class="board"><h3>USD / KES, day <span id="bd">1</span></h3><div><span>We buy dollars at</span><b id="bb"></b></div><div><span>We sell dollars at</span><b id="ba"></b></div>
+<div><span>Your pocket</span><b id="bw" style="font-size:20px;color:#fff"></b></div><p id="bm" role="status"></p><div class="seg"><button id="bbuy">Buy $100</button><button id="bsell">Sell $100</button><button id="bday">Next day</button></div><small>Example rates, not today’s</small></div></div></section>
+
+<style>
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px 44px}@media(max-width:760px){.sim{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:grid;gap:18px;align-content:start}.ctl label,.ctl .l{font-weight:600;display:block;margin-bottom:6px}.seg{display:flex;gap:8px}.seg button{flex:1;font-weight:800}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctl select{width:100%}input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
+#pl{font:400 clamp(40px,8vw,64px)/1 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums}
+.track{position:relative;height:104px;margin:22px 0 8px;border-bottom:3px solid var(--ink)}.track i{position:absolute;bottom:0;height:40px}.track span{position:absolute;bottom:0;border-left:3px solid var(--ink);padding:0 0 0 6px;height:100px;font-size:14px;line-height:1.25;white-space:nowrap}.track span.e{height:66px}.track span.flip{border-left:0;border-right:3px solid var(--ink);padding:0 6px 0 0;transform:translateX(-100%);text-align:right}
+</style>
+<section class="band soft"><div class="in"><h2>Try it: move the price</h2><p>EUR/USD is how many dollars one euro costs. Pick a side, then drag the price and watch your money.</p>
+<div class="sim"><div class="ctl"><div><span class="l">Your trade</span><div class="seg"><button id="buy">Buy euros</button><button id="sell">Sell euros</button></div></div>
+<div><label for="lot">Size</label><select id="lot"><option value="0.01">0.01 lots (1,000 euros)</option><option value="0.1">0.10 lots (10,000 euros)</option><option value="1">1.00 lot (100,000 euros)</option></select></div>
+<div><label for="mv">Price moves: <span id="mvt"></span></label><input type="range" id="mv" min="-50" max="50" step="1"></div></div>
+<div><div id="pl" aria-live="polite"></div><p id="how" style="margin-top:10px"></p><div class="track" id="track" aria-hidden="true"></div><p id="say" style="margin:14px 0 0"></p></div></div></div></section>
+
+<style>.mkt{background:#0f1c4d;color:#fff}.mkt svg{display:block;width:100%;height:250px}.mkt svg text{fill:#fff}.mkt button,.mkt select{background:transparent;color:#fff;border-color:#fff}.mkt option{color:#17130b}.mkt .go{font-weight:800;color:#17130b;background:var(--yel);border-color:var(--yel)}
+.desk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:22px 40px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}.row .go{flex:1 1 130px;font-variant-numeric:tabular-nums}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.nums b{display:block;font:400 27px/1.15 "Bowlby One",Impact,sans-serif;font-variant-numeric:tabular-nums}
+.mis{list-style:none;margin:16px 0;padding:0}.mis li{padding:9px 0 9px 34px;position:relative;border-top:1px solid #45549a}.mis li::before{content:"";position:absolute;left:0;top:11px;width:20px;height:20px;border:2px solid #fff;border-radius:50%}.mis li.ok::before{background:var(--yel);border-color:var(--yel);content:"✓";color:#17130b;font-weight:800;line-height:20px;text-align:center}
+@media(max-width:760px){.desk{grid-template-columns:minmax(0,1fr)}.mkt svg{height:210px}}</style>
+<section class="band mkt"><div class="in"><h2>Now trade a moving market</h2><p>You have $200 of practice money. Finish the three missions, then try 1.00 lot and see how long the account lasts.</p>
+<div class="desk"><div><svg id="ch" role="img" aria-label="Moving practice price for EUR/USD"></svg>
+<div class="row"><button class="go" id="kb"></button><button class="go" id="ks"></button><button class="go" id="kc">Close trade</button></div>
+<div class="row"><label for="kl">Size</label><select id="kl"><option value="0.01">0.01 lots</option><option value="0.1">0.10 lots</option><option value="1">1.00 lot</option></select><button id="kp">Pause</button><button id="kf">Faster</button><button id="kr">Start over</button></div></div>
+<div><div class="nums"><div>Balance<b id="kbal"></b></div><div>Open trade<b id="kpl"></b></div></div><ul class="mis" id="mis"></ul><p id="kmsg" role="status" style="margin:0"></p></div></div>
+<p style="margin:18px 0 0;font-size:15px">Prices here are random, so winning proves nothing about skill. It’s for learning the buttons.</p></div></section>
+
+<style>.tick2{font:400 clamp(20px,4.6vw,40px)/1.3 "Bowlby One",Impact,sans-serif;margin:6px 0 24px;font-variant-numeric:tabular-nums}.tick2 span{padding:2px 6px;border-radius:8px;transition:background .2s,color .2s}.tick2 span.hi{background:var(--yel);color:#17130b}.words dt button{all:unset;cursor:pointer;border-bottom:4px solid var(--yel);min-height:36px}.words dt button:focus-visible{outline:3px solid var(--blue)}
+.words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin-top:8px}.words dt{font:400 24px/1.1 "Bowlby One",Impact,sans-serif;margin-bottom:6px}.words dd{margin:0}@media(max-width:860px){.words{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:440px){.words{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="band"><div class="in"><h2>Four words you’ll use every day</h2><p>Tap a word to find it in this order.</p><div class="tick2" id="ord">Buy <span data-w="Lot">0.10 lots</span> <span data-w="Pair">EUR/USD</span> <span data-w="Spread">1.100<span data-w="Pip">0</span> / 1.100<span data-w="Pip">1</span></span></div><dl class="words">
+<div><dt><button data-w="Pair">Pair</button></dt><dd>Two currencies and one price. Buying EUR/USD means you want the first one, the euro, to get stronger.</dd></div>
+<div><dt><button data-w="Pip">Pip</button></dt><dd>The standard small step in price. On EUR/USD it’s 0.0001. On yen pairs it’s 0.01.</dd></div>
+<div><dt><button data-w="Lot">Lot</button></dt><dd>The size of the trade. One lot is 100,000 units, so 0.01 lots is 1,000. On EUR/USD that’s $0.10 a pip.</dd></div>
+<div><dt><button data-w="Spread">Spread</button></dt><dd>The gap between the buy and sell price. You pay it on every trade, so every trade starts slightly down.</dd></div></dl></div></section>
+
+<style>.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ask .cards button{margin:0;background:#fff;color:#17130b;border:4px solid #fff;text-align:left;padding:18px;border-radius:14px 14px 14px 2px;font-weight:400;transition:transform .2s}.ask .cards button:hover{transform:translateY(-4px)}.ask .cards b{display:block;font:400 28px/1.2 "Bowlby One",Impact,sans-serif}.ask .cards .ok{border-color:var(--yel)}.ask .cards .no{opacity:.55}@media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}}
+.ask{background:light-dark(#1d3fbb,#1a2f82);color:#fff}.ask blockquote{margin:0;background:#fff;color:#17130b;padding:18px 20px;border-radius:14px 14px 14px 2px;font-weight:600}.ask button{background:var(--yel);color:#17130b;border-color:var(--yel);font-weight:800;margin-top:14px}.ask details{margin-top:4px}.ask summary{cursor:pointer;font-weight:800;padding:10px 0;min-height:44px}
+.steps{padding-left:22px;margin:0}.steps li{margin-bottom:12px;padding-left:6px}</style>
+<section class="band ask"><div class="in"><h2>Catch the AI</h2><p>You ask: “What is one pip worth in dollars on a 0.10 lot USD/JPY trade at 150.00?” Here are three answers an AI could give, all sounding sure. Which one do you trust?</p>
+<div class="cards" id="cards"></div><p id="cw" role="status" style="margin:18px 0 0"></p></div></section>
+
+<section class="band"><div class="in les" style="align-items:start"><div><h2>Now do it on a demo account</h2><ol class="steps">
+<li>Open EURUSD in MT5 on a <b>demo</b> account and write down both prices. What’s the spread in pips?</li>
+<li>Buy 0.01 lots. Before you look, say what the profit line will show. It should be slightly negative.</li>
+<li>Wait until price moves 5 pips either way, predict the dollar amount, then close.</li>
+<li>Repeat with a sell, and write both trades in your journal.</li></ol></div>
+<div><h2>Want more?</h2><p><a href="https://www.babypips.com/learn/forex/what-is-forex">BabyPips covers the same ground</a> in more detail, with its own examples.</p></div></div></section>
+
+<style>.tut{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:22px 48px}.tut .pick{display:grid;gap:8px}.tut .pick button{text-align:left}.tut .pick [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#log{display:grid;gap:10px;margin-bottom:12px}#log p{margin:0;padding:12px 16px;border-radius:14px 14px 14px 2px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;justify-self:start}#log p.me{background:light-dark(#1d3fbb,#2a4bd0);color:#fff;border-radius:14px 14px 2px 14px;justify-self:end}
+#tx{width:100%;min-height:92px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);padding:12px;resize:vertical}#send{background:var(--yel);color:#17130b;border-color:var(--yel);font-weight:800;margin-top:8px}@media(max-width:760px){.tut{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="band"><div class="in"><h2>Teach it back</h2><div class="tut"><div><p>Pick a question and explain it in your own words, as if to a friend. The tutor tells you what’s right and what’s missing. You can also ask it anything about this lesson.</p><div class="pick" id="pick"></div></div>
+<div><div id="log" aria-live="polite"></div><label for="tx" id="tl" style="font-weight:600"></label><textarea id="tx" maxlength="1200"></textarea><button id="send">Send to tutor</button> <span id="ts" role="status"></span></div></div></div></section>
+
+<style>.q{padding:20px 0;border-top:2px solid var(--line)}.q .o{display:grid;gap:8px;margin-top:10px;max-width:720px}.q button{text-align:left;border-color:var(--line)}.q button.ok{border-color:var(--blue);background:var(--blue);color:light-dark(#fff,#14120d)}.q button.no{border-color:var(--red);color:var(--red)}.q p{margin:12px 0 0}</style>
+<section class="band soft"><div class="in"><h2>Quick check</h2><p id="score">Four questions. Get all four before Lesson 2.</p><div id="quiz"></div>
+<p style="margin:18px 0 0"><b>Next, Lesson 2:</b> margin and leverage, or why a small account can open a big trade and how that empties it.</p></div></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i),all=(q,r=document)=>[...r.querySelectorAll(q)];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const money=v=>(v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const P=[
+["Basics","Both of you can read a chart and place any order without help.","Explain a trade from open to close, place every order type unaided, and finish 20 demo trades each. Score 80% on the stage quiz.",[
+["How a trade works","Pairs, pips, lots, spread, margin and leverage. Open a demo account."],
+["Orders, sessions and costs","Market, limit and stop orders; swap; what London and New York change."],
+["Reading charts","Candles, trends, support and resistance, higher and lower timeframes."],
+["Market structure","Swing points, breakouts, liquidity sweeps, and which indicators are worth your time."]]],
+["Risk and one strategy","Each of you trades one written strategy by hand.","50 demo trades each under one rulebook, with at least 90% following every rule. Losing trades are fine; broken rules are not.",[
+["Risk first","Position size, stop placement, and what ten losses in a row does to an account."],
+["Expectancy","Win rate against size of win, and why winning 40% of trades can still pay."],
+["Build one strategy","Write exact entry, exit and no-trade rules. One or two pairs only."],
+["Trade the rulebook","Chart replay plus live demo. Log every trade with a screenshot."],
+["Review, habits and prop firms","Fix your most common mistake. How challenges, drawdown rules and payouts work."]]],
+["Why prices move","You can say what is driving a pair this week and what would prove you wrong.","Three written weekly outlooks, scored honestly against what happened.",[
+["Rates, inflation and central banks","Why currencies follow interest rate expectations."],
+["News, carry and positioning","The economic calendar, trading or avoiding releases, holding for interest."],
+["Dollar, gold and correlations","How markets connect, and when three trades are really one."]]],
+["Proof and maths","You can tell an edge from luck, with AI doing the calculation.","Your manual strategy has 100+ trades and stays positive after costs on data it was not built on. If not, change it and test again.",[
+["Edge or luck?","Probability and sample size, using your own trades."],
+["Honest backtesting","Overfitting, unseen data and walk-forward tests."],
+["Monte Carlo and compounding","Range of outcomes, Kelly sizing, and why low risk compounds better."],
+["Volatility and GARCH","Forecasting how far price may move, and sizing for it."],
+["Your strategy on trial","Direct an AI through a full test, then try to break the result."]]],
+["Bots and servers","Several different EAs run together on demo and shut down safely.","3 to 5 different EAs run on demo for two weeks with no unexplained trade, and the kill switch works when you test it.",[
+["How an EA works","MT5, MQL5 and Python. Read and change code that an AI wrote."],
+["Your first EA","Turn your proven rules into a bot. Logs, limits and a kill switch."],
+["Running on a server","Several MT5 instances, magic numbers, alerts and restarts."],
+["A portfolio of EAs","Correlation and exposure caps. Why copies of one bot add risk, not safety."],
+["Break it on purpose","Lost connection, slippage, bad data and news spikes."]]],
+["Scalping, papers and prop","A full prop rehearsal, start to finish, under real rules.","Finish the four-week rehearsal inside every limit, then write a go or no-go decision using the record.",[
+["Microstructure and scalping","Order flow, speed and costs. Prop rehearsal starts on demo."],
+["Reading research papers","Momentum, carry crashes and backtest overfitting: one paper each."],
+["Several accounts","Copying between your own accounts, firm limits and shared risk."],
+["Final review","Results, weak points, and go or no-go for a paid challenge."]]]];
+
+const party=()=>{if(calm)return;for(let i=0;i<46;i++){const e=document.createElement('i');e.className='conf';e.style.cssText=`left:${Math.random()*100}vw;background:${['#ffcb1f','#1d3fbb','#c8102e','#fff'][i%4]};--dx:${Math.random()*160-80}px;animation-delay:${Math.random()*.5}s`;document.body.append(e);setTimeout(()=>e.remove(),3100)}};
+
+// Two learners: shared progress, with edits kept on the device until they are saved
+const COL={a:'#1d3fbb',b:'#c8102e'},DEF={a:'Learner 1',b:'Learner 2'};
+let me=store.get('fc-me')==='b'?'b':'a',pend=store.get('fc-pend')||{a:{},b:{}},srv={a:{},b:{}},seen={a:0,b:0},has={a:0,b:0},busy={a:0,b:0},DB=null,err='';
+const L=i=>({...srv[i],...pend[i]}),name=i=>String(L(i).name||DEF[i]).slice(0,14),weeks=i=>{const d=L(i);let n=0;for(let w=1;w<=26;w++)if(d['w'+w]===true)n++;return n};
+const flush=async i=>{if(!DB||!seen[i]||busy[i]||!Object.keys(pend[i]).length)return;busy[i]=1;const p={...pend[i]};let ok=0;
+ try{const r=DB.doc('learners/'+i);has[i]?await r.update(p):await r.set({...srv[i],...p});has[i]=1;ok=1;err='';srv[i]={...srv[i],...p};for(const k in p)if(pend[i][k]===p[k])delete pend[i][k];store.set('fc-pend',pend)}
+ catch(e){err='Not saved yet. You may need edit access to this page.'}
+ busy[i]=0;prog();if(ok)flush(i)};
+const save=(k,v)=>{pend[me][k]=v;store.set('fc-pend',pend);prog();flush(me)};
+
+// Course plan
+const day0=new Date(2027,0,4),D=n=>new Date(2027,0,4+7*n).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const today=new Date();today.setHours(0,0,0,0);const gone=Math.round((today-day0)/864e5),nowW=gone>=0&&gone<182?Math.floor(gone/7)+1:0;
+$('count').textContent=gone<0?`Starts in ${-gone} ${gone===-1?'day':'days'}.`:nowW?`You’re in week ${nowW}.`:'';
+let w=0,st='',ph='',fl='';
+P.forEach(([n,goal,gate,wk],i)=>{const a=w+1;
+ const li=wk.map(([t,d])=>{w++;return `<li class="${w===nowW?'now':''}"><time>Week ${w}<small>${D(w-1)}</small></time><div><b>${t}</b>${d}<div class="mate" data-m="${w}"></div></div><button class="tick" data-k="w${w}" aria-label="Week ${w} done"></button></li>`}).join('');
+ st+=`<li><a href="#stage-${i+1}"><b>${i+1}. Weeks ${a}–${w}</b>${n}</a></li>`;fl+=`<div class="flag" data-f="t${i+1}" style="--p:${w/26}"><b>${i+1}</b></div>`;
+ ph+=`<article class="ph" id="stage-${i+1}"><div><h3>${i+1}. ${n}</h3><p>${goal}</p><div class="gate"><b>Test ${i+1}</b>${gate}<br><button data-k="t${i+1}"></button></div></div><ul>${li}</ul></article>`});
+$('stops').innerHTML=st;$('phases').innerHTML=ph;
+const wheel=x=>`<g class="wh"><circle cx="${x}" cy="238" r="37" fill="#17130b" stroke="#6b6557" stroke-width="3"/><circle cx="${x}" cy="238" r="19" fill="#e9e4d4"/><path d="M${x-17} 238h34M${x} 221v34" stroke="#17130b" stroke-width="5"/></g>`;
+const van=(i,c,d)=>`<button class="van" id="van-${i}" style="--p:-.4" aria-label="Hoot"><svg viewBox="0 0 560 290" aria-hidden="true"><g class="bod"><rect x="90" y="4" width="280" height="46" rx="6" fill="#fff" stroke="#17130b" stroke-width="4"/><text x="230" y="37" text-anchor="middle" style="fill:#17130b;font:400 27px 'Bowlby One',Impact,sans-serif"></text>
+<path d="M24 78Q24 46 58 46H396Q432 46 456 84L488 138Q532 146 534 184V236H24Z" fill="${c}"/><path d="M24 200H534V236H24Z" fill="${d}"/><path d="M24 152H497Q528 154 533 184H24Z" fill="#ffcb1f"/>
+<g fill="#d5f0ff"><rect x="46" y="68" width="76" height="66" rx="9"/><rect x="134" y="68" width="76" height="66" rx="9"/><rect x="222" y="68" width="76" height="66" rx="9"/><path d="M322 68H388Q412 68 428 92L454 136H322Z"/></g><path d="M60 68h18l-24 66h-8v-26zM148 68h18l-24 66h-8v-26zM350 68h20l-26 68h-20z" fill="#fff" opacity=".75"/>
+<circle cx="352" cy="108" r="13" fill="#17130b"/><path d="M332 136q0-18 20-18t20 18z" fill="#17130b"/><path d="M310 58V230" stroke="${d}" stroke-width="4"/><path d="M516 192h18v22h-10q-8 0-8-10z" fill="#fff"/><rect x="16" y="230" width="526" height="12" rx="6" fill="#17130b"/></g>${wheel(120)}${wheel(430)}</svg></button>`;
+$('trk').innerHTML=fl+van('a','#1d3fbb','#142c86')+van('b','#c8102e','#8a0a1e');
+let hoot;const beep=()=>{try{hoot??=new (window.AudioContext||window.webkitAudioContext)();[[0,392],[.17,392],[.34,523]].forEach(([t,f])=>{const o=hoot.createOscillator(),g=hoot.createGain();o.type='square';o.frequency.value=f;g.gain.value=.05;o.connect(g).connect(hoot.destination);o.start(hoot.currentTime+t);o.stop(hoot.currentTime+t+.13)})}catch{}};
+all('.van').forEach(b=>b.onclick=beep);
+const drive=(i,p)=>{const v=$('van-'+i);if(v.dataset.p===String(p))return;v.dataset.p=p;v.classList.add('go');v.style.setProperty('--p',p);clearTimeout(v.t);v.t=setTimeout(()=>v.classList.remove('go'),2100)};
+let rolled=0;
+const prog=()=>{const d=L(me),o=me==='a'?'b':'a',od=L(o);document.documentElement.style.setProperty('--c',COL[me]);
+ $('who').innerHTML=['a','b'].map(i=>`<button data-i="${i}" aria-pressed="${i===me}">${esc(name(i))}<small>${weeks(i)} of 26 weeks${L(i).q1?`, Lesson 1: ${+L(i).q1||0}/4`:''}</small></button>`).join('');
+ if(document.activeElement!==$('nm'))$('nm').value=L(me).name?name(me):'';$('nm').placeholder=DEF[me];
+ all('[data-k]').forEach(b=>{const on=d[b.dataset.k]===true;b.setAttribute('aria-pressed',on);b.textContent=b.classList.contains('tick')?(on?'✓':''):on?'Passed ✓':'Mark as passed'});
+ all('[data-m]').forEach(e=>{const on=od['w'+e.dataset.m]===true;e.textContent=on?`${name(o)} has finished this`:'';e.style.display=on?'':'none'});
+ all('[data-f]').forEach(e=>e.classList.toggle('ok',d[e.dataset.f]===true));
+ for(const i of['a','b']){$('van-'+i).querySelector('text').textContent=name(i);if(rolled)drive(i,weeks(i)/26)}
+ const wait=Object.keys(pend.a).length+Object.keys(pend.b).length;$('stat').textContent=err||(DB&&seen[me]&&!wait?'Progress is saved for both of you.':wait?'Kept on this device for now.':'')};
+$('who').onclick=e=>{const b=e.target.closest('button');if(!b)return;me=b.dataset.i;store.set('fc-me',me);$('nm').blur();prog();document.querySelector(`#who [data-i=${me}]`).focus()};
+$('nm').onchange=e=>save('name',e.target.value.trim().slice(0,14));
+$('phases').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,on=L(me)[k]!==true;save(k,on);if(on&&k[0]==='t')party()};
+setTimeout(()=>{rolled=1;prog()},calm?0:250);
+
+// Session timer
+const B=[[10,'Recall'],[25,'Lesson'],[25,'AI exercise'],[45,'Charts and demo'],[15,'Journal and teach back']];
+let T=store.get('fc-timer')||{i:0,left:600,run:0,at:0};
+const sync=()=>{if(!T.run)return;const n=Date.now();T.left-=(n-T.at)/1000;T.at=n;while(T.left<=0&&T.i<5){T.i++;T.left+=T.i<5?B[T.i][0]*60:0;if(T.i<5)beep()}if(T.i>4){T.run=0;T.left=0;party()}};
+const clock=()=>{sync();const rest=B.slice(T.i+1).reduce((s,b)=>s+b[0]*60,0)+T.left,s=Math.max(0,Math.ceil(rest)),z=n=>String(n).padStart(2,'0');
+ $('tm').textContent=`${Math.floor(s/3600)}:${z(Math.floor(s/60)%60)}:${z(s%60)}`;$('tgo').textContent=T.i>4?'Session done':T.run?'Pause':rest<7200?'Carry on':'Start today’s session';$('tgo').disabled=$('tsk').disabled=T.i>4;
+ $('tnow').textContent=T.i>4?'Two hours done. Good work.':rest<7200?`${B[T.i][1]}: ${Math.ceil(T.left/60)} min left`:'';
+ all('#day li').forEach((e,j)=>{const on=j===T.i&&rest<7200;e.classList.toggle('on',on);e.classList.toggle('past',j<T.i);e.style.setProperty('--f',j<T.i?1:on?1-T.left/(B[j][0]*60):0)})};
+const keep=()=>{store.set('fc-timer',T);clock()};
+$('tgo').onclick=()=>{sync();T.run=T.run?0:1;T.at=Date.now();keep()};$('tsk').onclick=()=>{sync();T.i++;T.left=T.i<5?B[T.i][0]*60:0;if(T.i>4){T.run=0;party()}keep()};$('trs').onclick=()=>{T={i:0,left:600,run:0,at:0};keep()};
+setInterval(()=>{if(T.run){clock();store.set('fc-timer',T)}},1000);clock();
+
+// State that survives a page update
+let S={side:1,lot:'0.1',mv:20,ans:{},bur:{day:0,kes:15000,usd:0},cat:null,ask:0,chat:[],draft:'',mc:{r:.5,w:45,p:1.5},mk:{bal:200,pos:null,done:[0,0,0],lot:'0.1',msg:''}};
+
+// Same strategy, different risk
+const N=200,R=200;let U;const deal=()=>{U=Array.from({length:R},()=>Float32Array.from({length:N},Math.random))};deal();
+const monte=()=>{const {r,w,p}=S.mc;$('mr').value=r;$('mw').value=w;$('mp').value=p;$('mro').textContent=r+'%';$('mwo').textContent=w+'%';$('mpo').textContent=`${(+p).toFixed(1)}× the loss`;
+ const paths=U.map(u=>{let e=100;const a=[100];for(const x of u)a.push(e*=1+(x<w/100?p:-1)*r/100);return a}),end=paths.map(a=>a[N]).sort((a,b)=>a-b),med=(end[R/2-1]+end[R/2])/2-100,hit=a=>a.some(v=>v<=90),bad=paths.filter(hit).length;
+ $('mmed').textContent=(med<0?'−':'+')+Math.abs(med).toFixed(0)+'%';$('mdd').textContent=Math.round(bad/R*100)+'%';$('mdd').style.color=bad/R>.2?'var(--red)':'';
+ const g=$('mc'),W=g.clientWidth,H=g.clientHeight;if(!W)return;const show=paths.slice(0,40),hi=Math.max(115,...show.map(a=>Math.max(...a))),lo=Math.min(85,...show.map(a=>Math.min(...a))),y=v=>10+(H-20)*(1-(v-lo)/(hi-lo)),x=k=>k/N*W;
+ g.innerHTML=show.map(a=>`<polyline fill="none" stroke="${hit(a)?'var(--red)':'var(--blue)'}" stroke-width="1.5" opacity=".6" points="${a.filter((v,k)=>k%2===0).map((v,k)=>x(k*2).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>`).join('')+`<path d="M0 ${y(100)}H${W}" stroke="var(--ink)"/><path d="M0 ${y(90)}H${W}" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 5"/><text x="4" y="${y(100)-6}" style="font-weight:600">Start</text><text x="${W-4}" y="${y(90)+16}" text-anchor="end" style="font-weight:600">10% down</text>`};
+for(const [i,k] of[['mr','r'],['mw','w'],['mp','p']])$(i).oninput=e=>{S.mc[k]=+e.target.value;monte()};$('mgo').onclick=()=>{deal();monte()};
+const mro=new ResizeObserver(monte);mro.observe($('mc'));
+
+// Forex bureau
+const MID=[129.5,130.9,132.6,131.2,128.4,127.1,129.8,133.4,132.0,130.1];
+const bureau=(m)=>{const b=S.bur,mid=MID[b.day%10],bid=mid-1,ask=mid+1,k=v=>Math.round(v).toLocaleString('en-US');$('bd').textContent=b.day+1;$('bb').textContent=bid.toFixed(2);$('ba').textContent=ask.toFixed(2);$('bw').textContent=`KSh ${k(b.kes)}${b.usd?` + $${b.usd}`:''}`;
+ $('bbuy').disabled=b.usd>0||b.kes<ask*100;$('bsell').disabled=!b.usd;const now=b.kes+b.usd*bid-15000;$('bm').textContent=m||(b.usd?`If you sold now you’d be ${now<0?'down':'up'} KSh ${k(Math.abs(now))} overall.`:now?`You’re ${now<0?'down':'up'} KSh ${k(Math.abs(now))} overall.`:'You start with 15,000 shillings.')};
+$('bbuy').onclick=()=>{const b=S.bur;b.kes-=(MID[b.day%10]+1)*100;b.usd=100;bureau()};$('bsell').onclick=()=>{const b=S.bur;b.kes+=(MID[b.day%10]-1)*100;b.usd=0;bureau()};$('bday').onclick=()=>{S.bur.day++;bureau()};
+
+// Move the price
+const draw=()=>{const {side,lot,mv}=S,pips=side*mv-1,pv=lot*10,pl=pips*pv;
+ $('buy').setAttribute('aria-pressed',side>0);$('sell').setAttribute('aria-pressed',side<0);$('lot').value=lot;$('mv').value=mv;
+ $('mvt').textContent=mv?`${Math.abs(mv)} pips ${mv>0?'up':'down'}`:'not yet';$('pl').textContent=money(pl);$('pl').style.color=pl<0?'var(--red)':'var(--blue)';
+ $('how').textContent=`${pips<0?'−':''}${Math.abs(pips)} ${Math.abs(pips)===1?'pip':'pips'} × ${money(pv)} a pip, with a 1 pip spread already taken off.`;
+ const x=p=>(p+55)/110*100,en=side>0?1:0,ex=side>0?mv:mv+1,l=Math.min(x(en),x(ex)),W=Math.abs(x(en)-x(ex)),pr=p=>(1.1+p/1e4).toFixed(4);
+ $('track').innerHTML=`<i style="left:${l}%;width:${W}%;background:${pl<0?'var(--red)':'var(--blue)'}"></i><span class="e ${en>ex?'':'flip'}" style="left:${x(en)}%">In at<br>${pr(en)}</span><span class="${en>ex?'flip':''}" style="left:${x(ex)}%">Out at<br>${pr(ex)}</span>`;
+ $('say').textContent=mv===0?'Price hasn’t moved and you’re already down one pip. That’s the spread.':pl>0?(side>0?'You bought euros and the euro got stronger, so you sell them back for more.':'You sold euros first and the euro got weaker, so buying them back costs less.'):pl===0?'Price moved one pip your way, which only covers the spread.':(side>0?'You bought euros and the euro got weaker, so you sell them back for less.':'You sold euros and the euro got stronger, so buying them back costs more.')};
+$('buy').onclick=()=>{S.side=1;draw()};$('sell').onclick=()=>{S.side=-1;draw()};$('lot').onchange=e=>{S.lot=e.target.value;draw()};$('mv').oninput=e=>{S.mv=+e.target.value;draw()};
+
+// Moving practice market. Prices are tenths of a pip away from 1.1000
+const gs=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(6.2832*Math.random()),px=t=>(1.1+t/1e5).toFixed(5);
+let H=[0],push=0,run=!calm,fast=0,vis=0;const step=()=>{const l=H[H.length-1];if(Math.random()<.02)push=gs()*5;push*=.93;H.push(Math.round(l+gs()*6+push-l*.004));if(H.length>120)H.shift()};for(let i=0;i<119;i++)step();
+const MIS=['Open a buy and see it start in the red','Sell first, and close it in profit','Cut a loss while it’s under 10 pips'];
+const open=()=>{const p=S.mk.pos,b=H[H.length-1];return p?(p.s>0?b-p.e:p.e-(b+10))/10:0};
+const market=()=>{const m=S.mk,b=H[H.length-1],pl=open()*(m.pos?.lot||0)*10;
+ $('kb').textContent='Buy '+px(b+10);$('ks').textContent='Sell '+px(b);$('kb').disabled=$('ks').disabled=!!m.pos||m.bal<=0;$('kc').disabled=!m.pos;$('kl').disabled=!!m.pos;$('kl').value=m.lot;$('kp').textContent=run?'Pause':'Run';$('kf').textContent=fast?'Slower':'Faster';
+ $('kbal').textContent=money(m.bal);$('kpl').textContent=m.pos?money(pl):'none';$('kpl').style.color=!m.pos?'':pl<0?'#ff9a9a':'#ffcb1f';$('kmsg').textContent=m.msg;all('#mis li').forEach((e,i)=>e.classList.toggle('ok',!!m.done[i]));
+ const g=$('ch'),W=g.clientWidth,h=g.clientHeight;if(!W)return;const v=[...H,b+10,...(m.pos?[m.pos.e]:[])],hi=Math.max(...v)+12,lo=Math.min(...v)-12,y=t=>h*(1-(t-lo)/(hi-lo)),x=k=>k/119*(W-78),pt=o=>H.map((t,k)=>x(k).toFixed(1)+','+y(t+o).toFixed(1)).join(' ');
+ g.innerHTML=`<polyline points="${pt(10)}" fill="none" stroke="#8fa9ff" stroke-width="1.5"/><polyline points="${pt(0)}" fill="none" stroke="#ffcb1f" stroke-width="3" stroke-linejoin="round"/>${m.pos?`<path d="M0 ${y(m.pos.e)}H${W-78}" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/><text x="4" y="${y(m.pos.e)-7}" style="font-weight:600">You ${m.pos.s>0?'bought':'sold'} here</text>`:''}<circle cx="${x(119)}" cy="${y(b)}" r="6" fill="#ffcb1f"/><text x="${W-68}" y="${y(b)+16}" style="fill:#ffcb1f;font-weight:600">${px(b)}</text><text x="${W-68}" y="${y(b+10)-8}" style="fill:#b9c8ff">${px(b+10)}</text>`};
+$('mis').innerHTML=MIS.map(t=>`<li>${t}</li>`).join('');
+const enter=s=>{const m=S.mk,b=H[H.length-1];m.pos={s,e:s>0?b+10:b,lot:+m.lot};if(s>0)m.done[0]=1;m.msg=`You ${s>0?'bought':'sold'} ${m.lot} lots. It starts one pip down because of the spread.`;market()};
+const close=(bust)=>{const m=S.mk,p=open(),pl=p*m.pos.lot*10,was=m.done.join();if(m.pos.s<0&&pl>0)m.done[1]=1;if(p<0&&p>-10&&!bust)m.done[2]=1;m.bal=bust?0:m.bal+pl;m.msg=bust?`Account empty. At ${m.pos.lot.toFixed(2)} lots each pip was ${money(m.pos.lot*10)}, so size killed it, not direction. Press Start over.`:`Closed at ${p.toFixed(1).replace('-','−')} pips, ${money(pl)}.`;m.pos=null;if(was!==m.done.join()&&m.done.every(Boolean)){m.msg+=' All three missions done. Now try 1.00 lot.';party()}market()};
+$('kb').onclick=()=>enter(1);$('ks').onclick=()=>enter(-1);$('kc').onclick=()=>close();$('kl').onchange=e=>{S.mk.lot=e.target.value};$('kp').onclick=()=>{run=!run;market()};$('kf').onclick=()=>{fast=!fast;market()};$('kr').onclick=()=>{S.mk={bal:200,pos:null,done:S.mk.done,lot:S.mk.lot,msg:''};market()};
+new IntersectionObserver(e=>vis=e[0].isIntersecting).observe($('ch'));let tk=0;
+setInterval(()=>{if(!run||!vis||document.hidden||(!fast&&++tk%3))return;step();const m=S.mk;if(m.pos&&m.bal+open()*m.pos.lot*10<=0)close(1);else market()},170);
+const cro=new ResizeObserver(market);cro.observe($('ch'));
+
+// Four words
+const words=document.querySelector('.words');const light=k=>all('#ord [data-w]').forEach(e=>e.classList.toggle('hi',e.dataset.w===k));
+words.onclick=words.onpointerover=e=>{const b=e.target.closest('dl>div')?.querySelector('[data-w]');if(b)light(b.dataset.w)};light('Pair');
+
+// Catch the AI
+const C=[['$1.00','“10,000 units times 0.0001 is $1.00 a pip.”','That’s the EUR/USD shortcut used on a yen pair. Yen pips are 0.01, and the result comes out in yen, not dollars.'],['$0.67','“10,000 units times 0.01 is 100 yen. Divide by 150.”','Right. The pip size suits the yen, and the yen are turned back into dollars.'],['$0.0067','“10,000 units times 0.0001 is 1 yen. Divide by 150.”','The conversion is right, but the pip size is wrong. That makes the risk look 100 times smaller than it is.']];
+const cards=()=>{$('cards').innerHTML=C.map(([a,b],i)=>`<button data-c="${i}" class="${S.cat===i?(i===1?'ok':'no'):''}"><b>${a}</b>${b}</button>`).join('');$('cw').textContent=S.cat==null?'':(S.cat===1?'':'Not this one. ')+C[S.cat][2]};
+$('cards').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cat=+b.dataset.c;cards();document.querySelector(`[data-c="${S.cat}"]`).focus({preventScroll:true})};
+
+// Tutor
+const ASK=['Why does a trade start in the red?','How can you make money when the euro falls?','What changes from 0.01 to 0.10 lots?'];
+const RULES=`You are a warm, plain-spoken tutor for a complete beginner in Kenya on Lesson 1 of a forex course. The lesson covers only: pairs, pips (0.0001 on EUR/USD, 0.01 on yen pairs), lots (1 lot = 100,000 units; 0.01 lots of EUR/USD = $0.10 a pip), the spread, buying and selling. When the learner explains something, say what is right, then the one most important thing missing or wrong, then ask one short follow-up question. When they ask a question, answer it simply, with a forex bureau example if it helps. Under 80 words, plain text, no markdown, no lists. Check any arithmetic. Never give trade signals or predict prices, and never promise profit. If they drift off topic, bring them back kindly.`;
+let tutor,going=0;
+const chat=()=>{$('pick').innerHTML=ASK.map((t,i)=>`<button data-a="${i}" aria-pressed="${i===S.ask}">${t}</button>`).join('');$('tl').textContent=ASK[S.ask];$('log').replaceChildren(...S.chat.map(m=>{const p=document.createElement('p');p.textContent=m.t;if(m.r==='user')p.className='me';return p}));$('send').disabled=!tutor||going;if($('tx').value!==S.draft)$('tx').value=S.draft};
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.ask=+b.dataset.a;chat();$('tx').focus()};$('tx').oninput=e=>S.draft=e.target.value;
+$('send').onclick=async()=>{const t=S.draft.trim();if(!t||!tutor||going)return;going=1;S.draft='';S.chat.push({r:'user',t,q:ASK[S.ask]},{r:'assistant',t:'Thinking…'});chat();const box=$('log').lastChild,last=S.chat[S.chat.length-1];$('ts').textContent='';
+ const turns=S.chat.slice(0,-1).slice(-9),msgs=turns.map((m,i)=>({role:m.r,content:(i?'':RULES+'\n\n')+(m.q?`[Question on screen: ${m.q}]\nLearner: `:'')+m.t}));
+ try{const r=await tutor(msgs,{cache:false,modelTier:'default',onText:({text})=>{last.t=text;box.textContent=text}});last.t=r.text;going=0;chat()}
+ catch(e){S.chat.splice(-2);S.draft=t;going=0;if(e?.code==='not_granted')tutor=null;chat();$('ts').textContent=e?.code==='not_granted'?'The tutor needs your permission. Reload the page to allow it, or explain it to your partner.':e?.code==='rate_limited'?'The tutor is busy. Try again in a minute.':'That didn’t go through. Your answer is still here, so try again.'}};
+
+// Quick check
+const Q=[
+["You buy EUR/USD. What do you want to happen?",["The dollar gets stronger against the euro","The euro gets stronger against the dollar","Both currencies get stronger together"],1,"You own euros, so you want each one to be worth more dollars."],
+["You open a buy and it shows a small loss straight away. Why?",["The broker made a mistake on your order","The market moved against you at once","You bought at the higher price and could only sell at the lower one"],2,"That’s the spread, the same gap as on the bureau’s board."],
+["EUR/USD goes from 1.0850 to 1.0875. How far is that?",["2.5 pips","25 pips","250 pips"],1,"A pip is 0.0001 here, and 0.0025 is 25 of them."],
+["You buy 0.10 lots of EUR/USD and lose 30 pips. About how much is that?",["$3","$30","$300"],1,"0.10 lots is $1 a pip, so 30 pips is $30. At 1.00 lot it would be $300."]];
+
+const quiz=()=>{$('quiz').innerHTML=Q.map(([q,o,c,why],i)=>{const a=S.ans[i];return `<div class="q"><h3>${q}</h3><div class="o">${o.map((t,j)=>`<button data-q="${i}" data-o="${j}" class="${a===j?(j===c?'ok':'no'):''}">${t}</button>`).join('')}</div>${a==null?'':`<p role="status">${a===c?'<b>Right.</b> '+why:'<b>Not quite.</b> Try again: go back to the simulator if you’re unsure.'}</p>`}</div>`}).join('');
+ const n=Q.filter((q,i)=>S.ans[i]===q[2]).length;if(Object.keys(S.ans).length)$('score').textContent=n===4?'All four right. You’re ready for Lesson 2.':`${n} of 4 right so far.`;return n};
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {q,o}=b.dataset;S.ans[q]=+o;const n=quiz();document.querySelector(`[data-q="${q}"][data-o="${o}"]`).focus({preventScroll:true});if(n>(+L(me).q1||0)){save('q1',n);if(n===4)party()}};
+
+const route=()=>{const el=$(location.hash.slice(1))||$('plan'),v=el.closest('.view')||$('plan');
+ all('.view').forEach(x=>x.hidden=x!==v);all('nav a').forEach(a=>a.hash==='#'+v.id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ el===v?scrollTo(0,0):el.scrollIntoView()};
+addEventListener('hashchange',route);
+const h=window.claude?.hot,start=d=>{if(d?.ans)S={...S,...d};draw();quiz();bureau();market();cards();chat();monte();prog();route()};
+h?.snapshot?.(()=>S);h?.ready?h.ready(start):start(h?.data);
+$('ts').textContent='Connecting…';const slow=setTimeout(()=>{if(!tutor)$('ts').textContent='No tutor here yet. Explain it to your partner instead.'},10000);
+(async()=>{const s=await window.claude?.use?.('sample');clearTimeout(slow);tutor=s||null;$('ts').textContent=s?'':'The tutor isn’t available here. Explain it to your partner instead.';chat()})().catch(()=>{});
+(async()=>{const d=await window.claude?.use?.('db');if(!d){prog();return}DB=d;for(const i of['a','b'])d.doc('learners/'+i).onSnapshot(s=>{srv[i]=s.exists?{...s.data()}:{};has[i]=s.exists?1:0;if(!s.metadata?.fromCache){seen[i]=1;flush(i)}prog()},()=>{err='Can’t reach saved progress right now.';prog()})})().catch(()=>{});
+}
+</script></body></html>
