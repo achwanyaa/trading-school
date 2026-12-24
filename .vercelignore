@@ -4,7 +4,6 @@
 !.vercelignore
 node_modules
 data
-docs
 tests
 supabase
 scripts
