@@ -1,28 +1,45 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Clock, pause, resume, start, timeLeft, wake } from "@/lib/lesson/clock";
+import { type Clock, ledElsewhere, pause, resume, start, timeLeft, wake } from "@/lib/lesson/clock";
 import { emptyState, type LessonState } from "@/lib/lesson/state";
 import type { Lesson, Question, Seat } from "@/lib/lesson/types";
-import type { OpenedLesson } from "@/server/lesson";
+import type { OpenedLesson, SavedLesson } from "@/server/lesson";
 import { postJson } from "../../post";
 
 /** `within` is how soon it must be saved, in milliseconds. Leave it out for anything the learner did. */
 export type Update = (change: (s: LessonState) => LessonState, within?: number) => void;
 type Live = { beat: number; clock: Clock; state: LessonState };
-type Status = "saved" | "saving" | "failed" | "behind";
+type Status = "saved" | "saving" | "failed";
 
-const SAVE_AFTER_MS = 600, HEARTBEAT_MS = 20_000;
+const SAVE_AFTER_MS = 600, HEARTBEAT_MS = 20_000, FOLLOW_MS = 3000, QUIET_MS = 60_000;
+const ELSEWHERE = "This lesson is being led from another screen.";
 
-/** Loads a lesson, keeps its clock and saves every change. One save at a time, and always the newest. */
+/**
+ * Loads a lesson, keeps its clock and saves every change. One save at a time, and always the newest.
+ * Only one screen leads. Any other one open on the same lesson follows it, read-only, until someone presses "Lead from here".
+ */
 export function useLesson(lesson: Lesson) {
   const [live, setLive] = useState<Live | null>(null);
   const [extra, setExtra] = useState<{ missed: Record<Seat, Question[]>; finished: Seat[] }>({ missed: { a: [], b: [] }, finished: [] });
   const [status, setStatus] = useState<Status>("saved");
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);
+  const [following, setFollowing] = useState(false);
   const latest = useRef<Live | null>(null);
-  const io = useRef({ writer: "", seq: 0, version: 0, dirty: false, busy: null as Promise<void> | null, timer: undefined as ReturnType<typeof setTimeout> | undefined, due: Infinity, behind: false, tick: 0 });
+  const io = useRef({ writer: "", seq: 0, version: 0, dirty: false, busy: null as Promise<void> | null, timer: undefined as ReturnType<typeof setTimeout> | undefined, due: Infinity, follow: false, tick: 0, heard: 0 });
   const day = lesson.day;
+
+  /** Puts a saved lesson on screen. The server's clock and this laptop's may differ, so the gap between them is taken out. */
+  const show = useCallback((s: SavedLesson, serverNow: number) => {
+    const t = Date.now(), ahead = t - serverNow;
+    io.current.version = s.version;
+    io.current.heard = t;
+    latest.current = { beat: Math.min(s.beat, lesson.beats.length - 1), state: s.state, clock: resume({ left_ms: s.left_ms, running_since: s.running_since && new Date(Date.parse(s.running_since) + ahead).toISOString() }, t) };
+    setNow(t);
+    setLive(latest.current);
+  }, [lesson]);
+
+  const follow = useCallback((on: boolean) => { io.current.follow = on; setFollowing(on); }, []);
 
   const body = useCallback((l: Live) => {
     const t = Date.now();
@@ -35,15 +52,15 @@ export function useLesson(lesson: Lesson) {
     clearTimeout(c.timer);
     c.due = Infinity;
     while (c.busy) await c.busy.catch(() => {});
-    if (c.behind) throw new Error("This lesson has moved on in another window.");
+    if (c.follow) throw new Error(ELSEWHERE);
     if (!c.dirty || !latest.current) return;
     c.dirty = false;
     setStatus("saving");
     c.busy = postJson<{ version: number | null }>("/api/lesson/save", body(latest.current)).then(({ version }) => {
       if (version === null) {
-        c.behind = true;
-        setStatus("behind");
-        throw new Error("This lesson has moved on in another window.");
+        follow(true);
+        setStatus("saved");
+        throw new Error(ELSEWHERE);
       }
       c.version = version;
       setStatus("saved");
@@ -51,7 +68,7 @@ export function useLesson(lesson: Lesson) {
     try {
       await c.busy;
     } catch (e) {
-      if (!c.behind) {
+      if (!c.follow) {
         c.dirty = true;
         setStatus("failed");
         c.timer = setTimeout(() => void flush().catch(() => {}), 5000);
@@ -61,10 +78,10 @@ export function useLesson(lesson: Lesson) {
       c.busy = null;
     }
     if (c.dirty) await flush();
-  }, [body]);
+  }, [body, follow]);
 
   const change = useCallback((next: (l: Live) => Live, within = SAVE_AFTER_MS) => {
-    if (!latest.current || io.current.behind) return;
+    if (!latest.current || io.current.follow) return;
     latest.current = next(latest.current);
     setLive(latest.current);
     io.current.dirty = true;
@@ -78,24 +95,26 @@ export function useLesson(lesson: Lesson) {
 
   useEffect(() => {
     let gone = false;
+    const key = `lesson-${day}-screen`, before = sessionStorage.getItem(key);
     io.current.writer = crypto.randomUUID();
+    sessionStorage.setItem(key, io.current.writer);
     postJson<OpenedLesson>("/api/lesson/open", { day }).then((o) => {
       if (gone) return;
-      const t = Date.now(), ahead = t - o.now, s = o.saved;
-      io.current.version = s?.version ?? 0;
-      io.current.tick = t;
-      latest.current = s
-        ? { beat: Math.min(s.beat, lesson.beats.length - 1), state: s.state, clock: resume({ left_ms: s.left_ms, running_since: s.running_since && new Date(Date.parse(s.running_since) + ahead).toISOString() }, t) }
-        : { beat: 0, state: emptyState([]), clock: { leftMs: lesson.beats[0]!.minutes * 60_000, since: null } };
+      io.current.tick = Date.now();
       setExtra({ missed: o.missed, finished: o.finished });
-      setNow(t);
-      setLive(latest.current);
+      if (o.saved) {
+        show(o.saved, o.now);
+        follow(ledElsewhere(o.saved, before ? [before] : [], o.now));
+      } else {
+        latest.current = { beat: 0, state: emptyState([]), clock: { leftMs: lesson.beats[0]!.minutes * 60_000, since: null } };
+        setLive(latest.current);
+      }
     }).catch((e) => { if (!gone) setError(e.message); });
 
     // Sent as the page closes, so the last half-second isn't lost.
     const leave = () => {
       const c = io.current;
-      if (!latest.current?.state.here.length || c.behind || (!c.dirty && latest.current.clock.since === null)) return;
+      if (!latest.current?.state.here.length || c.follow || (!c.dirty && latest.current.clock.since === null)) return;
       const text = JSON.stringify(body(latest.current));
       if (text.length < 60_000) void fetch("/api/lesson/save", { method: "POST", headers: { "content-type": "application/json" }, body: text, keepalive: true }).catch(() => {});
       c.dirty = false;
@@ -107,7 +126,7 @@ export function useLesson(lesson: Lesson) {
       clearTimeout(io.current.timer);
       leave();
     };
-  }, [day, lesson, body]);
+  }, [day, lesson, body, show, follow]);
 
   const running = live?.clock.since != null;
   useEffect(() => {
@@ -120,13 +139,51 @@ export function useLesson(lesson: Lesson) {
       setNow(t);
     }, 500);
     // Keeps the saved clock fresh, so closing the laptop costs seconds at most.
-    const beat = setInterval(() => { io.current.dirty = true; void flush().catch(() => {}); }, HEARTBEAT_MS);
+    const beat = setInterval(() => { if (!io.current.follow) { io.current.dirty = true; void flush().catch(() => {}); } }, HEARTBEAT_MS);
     return () => { clearInterval(tick); clearInterval(beat); };
   }, [running, change, flush]);
 
+  useEffect(() => {
+    if (!following) return;
+    let gone = false, timer: ReturnType<typeof setTimeout>;
+    const look = async () => {
+      const c = io.current;
+      if (!document.hidden) {
+        const r = await postJson<{ saved: SavedLesson | null; now: number }>("/api/lesson/watch", { day, version: c.version }).catch(() => null);
+        if (gone || !c.follow) return;
+        if (r?.saved && r.saved.version > c.version) {
+          show(r.saved, r.now);
+          if (r.saved.state.done) return follow(false);
+        } else if (r && latest.current?.clock.since != null && Date.now() - c.heard > QUIET_MS) {
+          // The other screen was closed. Its time stops where it last saved.
+          latest.current = { ...latest.current, clock: { leftMs: latest.current.clock.leftMs, since: null } };
+          setLive(latest.current);
+        }
+      }
+      timer = setTimeout(() => void look(), FOLLOW_MS);
+    };
+    void look();
+    return () => { gone = true; clearTimeout(timer); };
+  }, [following, day, show, follow]);
+
+  /** Takes the newest version and saves it from here, so the other screen starts following this one. */
+  const lead = useCallback(async () => {
+    const c = io.current;
+    for (let tries = 0; tries < 3; tries++) {
+      const r = await postJson<{ saved: SavedLesson | null; now: number }>("/api/lesson/watch", { day, version: 0 }).catch(() => null);
+      if (!r) return setStatus("failed");
+      if (r.saved) show(r.saved, r.now);
+      c.follow = false;
+      c.dirty = true;
+      await flush().catch(() => {});
+      // If the other screen saved in between, this one is following again, so try once more.
+      if (!c.follow) return setFollowing(false);
+    }
+  }, [day, flush, show]);
+
   const minutes = (i: number) => lesson.beats[i]!.minutes * 60_000;
   return {
-    live, status, error, ...extra, flush,
+    live, status, error, ...extra, flush, following, lead,
     left: live ? timeLeft(live.clock, Math.max(now, live.clock.since ?? 0)) : 0,
     update: useCallback<Update>((f, within) => change((l) => ({ ...l, state: f(l.state) }), within), [change]),
     toggleClock: () => change((l) => ({ ...l, clock: l.clock.since === null ? start(l.clock, Date.now()) : pause(l.clock, Date.now()) })),

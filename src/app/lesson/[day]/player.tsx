@@ -18,7 +18,7 @@ export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor 
   const shown = back ?? L.live?.beat ?? 0;
   useEffect(() => {
     // Lands on the new part's heading, but leaves the page alone when it first loads.
-    if (moved.current) head.current?.focus();
+    if (moved.current || L.following) head.current?.focus();
   }, [shown]);
 
   if (L.error) return <section className="band"><div className="in"><h1>{title}</h1><p className="err" role="alert">{L.error}</p><button onClick={() => location.reload()}>Try again</button></div></section>;
@@ -50,14 +50,14 @@ export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor 
         <div className="in">
           <span className="bar-now"><b>{BEAT_NAMES[lesson.beats[beat]!.type]}</b> {beat + 1} of {lesson.beats.length}</span>
           {!done && <span className="clk" role="timer">{clockText(L.left)}</span>}
-          {!done && <button onClick={L.toggleClock}>{running ? "Pause clock" : "Start clock"}</button>}
-          {!done && !last && back === null && <button className="go" onClick={() => { moved.current = true; L.next(); }}>Next part</button>}
+          {!done && !L.following && <button onClick={L.toggleClock}>{running ? "Pause clock" : "Start clock"}</button>}
+          {!done && !L.following && !last && back === null && <button className="go" onClick={() => { moved.current = true; L.next(); }}>Next part</button>}
           {back !== null && <button className="go" onClick={() => go(null)}>{done ? "Back to the summary" : "Back to where you were"}</button>}
-          <span className="bar-save" role="status">{L.status === "failed" ? "Not saved yet. Trying again…" : L.status === "saving" ? "Saving…" : L.status === "saved" ? "Saved" : ""}</span>
+          <span className="bar-save" role="status">{L.following ? "Following" : L.status === "failed" ? "Not saved yet. Trying again…" : L.status === "saving" ? "Saving…" : L.status === "saved" ? "Saved" : ""}</span>
         </div>
       </div>
-      {L.status === "behind" && (
-        <div className="note" role="alert"><div className="in row"><b>This lesson has moved on in another window.</b><button onClick={() => location.reload()}>Load the newest</button></div></div>
+      {L.following && (
+        <div className="note calm" role="status"><div className="in row"><span><b>Another screen is leading this lesson.</b> This one follows along.</span><button onClick={L.lead}>Lead from here</button></div></div>
       )}
       <header className="band yel beat-head">
         <div className="in">
@@ -74,12 +74,16 @@ export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor 
           </ol>
         </div>
       </header>
-      {now.steps.map((step) => (
-        <StepView key={step.id} step={step} lesson={lesson} state={state} update={L.update} names={names} missed={L.missed} tutor={tutor} />
-      ))}
+      {/* Swapping between leading and following starts each step afresh, so nothing keeps playing on the wrong screen. */}
+      <fieldset key={L.following ? "following" : "leading"} className="steps" disabled={L.following}>
+        {now.steps.map((step) => (
+          <StepView key={step.id} step={step} lesson={lesson} state={state} update={L.update} names={names} missed={L.missed} tutor={tutor} />
+        ))}
+      </fieldset>
       <section className="band soft">
         <div className="in row">
           {back !== null ? <button className="go" onClick={() => go(null)}>{done ? "Back to the summary" : "Back to where you were"}</button>
+            : L.following ? <span>The screen that’s leading moves you both on.</span>
             : last ? <button className="go" disabled={ending === "Working out your scores…"} onClick={finish}>Finish day {lesson.day}</button>
             : <button className="go" onClick={() => { moved.current = true; L.next(); }}>Next: {lesson.beats[beat + 1]!.title}</button>}
           <span role="status">{ending}</span>

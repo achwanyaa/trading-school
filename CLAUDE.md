@@ -36,4 +36,5 @@ Full brief: `docs/HANDOFF.md`. Days: `docs/curriculum.json`. Look, wording and L
 - Each lesson is one file, `src/content/lessons/day-NNN.ts`. Never change a step or question id once it has been taught; saved answers point to it.
 - `npm run setup` once, then `npm run dev`. Check with `npm test` and `npm run typecheck`.
 - `.env.setup` holds the owner's Supabase access token. Never open or print it; scripts read it. Check it with `node scripts/supabase-check.mjs`.
+- Vercel uploads ignore `.gitignore`; `.vercelignore` keeps private files out. Before every deploy, run `vercel deploy --dry` and check the file list. Project `trading-school` lives in the personal account, not the company one.
 - Ask before creating a remote, pushing, deploying or creating a Supabase project.

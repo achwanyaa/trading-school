@@ -1,0 +1,12 @@
+# Vercel's upload doesn't follow .gitignore here, so everything private is listed again.
+# Before any upload, run `vercel deploy --dry` and read the file list.
+.*
+!.vercelignore
+node_modules
+data
+docs
+tests
+supabase
+scripts
+*.tsbuildinfo
+next-env.d.ts

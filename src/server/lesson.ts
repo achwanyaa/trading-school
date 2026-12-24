@@ -9,7 +9,7 @@ import { type Learner, signedIn } from "./auth";
 import { Refusal } from "./refusal";
 import { adminClient, userClient } from "./supabase";
 
-export type SavedLesson = { beat: number; left_ms: number; running_since: string | null; state: LessonState; version: number };
+export type SavedLesson = { beat: number; left_ms: number; running_since: string | null; state: LessonState; version: number; writer: string };
 export type OpenedLesson = { saved: SavedLesson | null; missed: Record<Seat, Question[]>; finished: Seat[]; now: number };
 
 export function openDay(day: number): { lesson: Lesson; trial: boolean } {
@@ -22,7 +22,7 @@ export function openDay(day: number): { lesson: Lesson; trial: boolean } {
 
 async function savedLesson(day: number, trial: boolean): Promise<SavedLesson | null> {
   const db = await userClient();
-  const { data, error } = await db.from("lesson_progress").select("beat,left_ms,running_since,state,version").eq("day", day).eq("trial", trial);
+  const { data, error } = await db.from("lesson_progress").select("beat,left_ms,running_since,state,version,writer").eq("day", day).eq("trial", trial);
   if (error) throw new Error(`Couldn't read the lesson: ${error.message}`);
   const row = data[0];
   return row ? { ...row, state: lessonState.parse(row.state) } as SavedLesson : null;
@@ -48,6 +48,12 @@ export async function openLesson(day: number): Promise<OpenedLesson> {
     finished: trial ? [] : learners.filter((l) => sessions.data!.some((s) => s.learner_id === l.id && s.finished_at)).map((l) => l.seat),
     now: Date.now(),
   };
+}
+
+/** What a second laptop asks for every few seconds. Empty when nothing has changed since `version`. */
+export async function watchLesson(day: number, version: number): Promise<{ saved: SavedLesson | null; now: number }> {
+  const saved = await savedLesson(day, openDay(day).trial);
+  return { saved: saved?.version === version ? null : saved, now: Date.now() };
 }
 
 export type Save = { day: number; beat: number; leftMs: number; running: boolean; state: LessonState; version: number; writer: string; seq: number };

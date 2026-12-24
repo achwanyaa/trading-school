@@ -2,7 +2,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { lessonFor } from "@/content/lessons";
-import { pause, resume, start, timeLeft, wake } from "@/lib/lesson/clock";
+import { ledElsewhere, pause, resume, start, timeLeft, wake } from "@/lib/lesson/clock";
 import { cheapestHour, spreadDay } from "@/lib/lesson/hunt";
 import { chartFor, recentMove } from "@/lib/lesson/run";
 import { emptyState, type LessonState, type SavedRun } from "@/lib/lesson/state";
@@ -16,7 +16,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => (signedOut ? [] : [...jar].map(([name, value]) => ({ name, value }))), set: (n: string, v: string) => jar.set(n, v) }) }));
 
 let fake: Awaited<ReturnType<typeof fakeSupabase>>;
-const ROUTES = { setup: () => import("@/app/api/setup/route"), open: () => import("@/app/api/lesson/open/route"), save: () => import("@/app/api/lesson/save/route"), finish: () => import("@/app/api/lesson/finish/route") };
+const ROUTES = { setup: () => import("@/app/api/setup/route"), open: () => import("@/app/api/lesson/open/route"), save: () => import("@/app/api/lesson/save/route"), watch: () => import("@/app/api/lesson/watch/route"), finish: () => import("@/app/api/lesson/finish/route") };
 async function send(route: keyof typeof ROUTES, body: unknown) {
   const res = await (await ROUTES[route]()).POST(new Request("http://x/", { method: "POST", headers: { host: "127.0.0.1:3000", origin: "http://127.0.0.1:3000", "content-type": "application/json" }, body: JSON.stringify(body) }));
   return { status: res.status, ...(await res.json()) };
@@ -68,6 +68,13 @@ describe("the clock", () => {
     expect(timeLeft(c, 5000)).toBe(6000);
     expect(pause(c, 5000)).toEqual({ leftMs: 6000, since: null });
     expect(timeLeft(c, 99_000)).toBe(0);
+  });
+  it("knows when another laptop is leading", () => {
+    const saved = { left_ms: 60_000, running_since: "2027-01-04T15:00:00Z", writer: "other" }, t = Date.parse(saved.running_since);
+    expect(ledElsewhere(saved, [], t + 5000)).toBe(true);
+    expect(ledElsewhere(saved, ["other"], t + 5000)).toBe(false); // The same tab, refreshed.
+    expect(ledElsewhere(saved, [], t + 45_000)).toBe(false); // Closed a while ago.
+    expect(ledElsewhere({ ...saved, running_since: null }, [], t + 5000)).toBe(false);
   });
   it("carries on after a refresh, and comes back paused after a closed laptop", () => {
     const saved = { left_ms: 60_000, running_since: "2027-01-04T15:00:00Z" }, t = Date.parse(saved.running_since);
@@ -200,5 +207,32 @@ describe("the first three days", () => {
     const { userClient } = await import("@/server/supabase");
     const db = await userClient();
     expect((await db.rpc("finish_lesson", { p_day: 5, p_learners: [], p_answers: [], p_journal: [], p_replays: [], p_trades: [] })).error?.code).toBe("42501");
+  });
+});
+
+describe("two laptops on one lesson", () => {
+  it("lets one lead, the other follow, and either take over", async () => {
+    on("2026-12-29");
+    await renew();
+    await fake.db.query("delete from public.lesson_progress");
+    const [one, two] = [randomUUID(), randomUUID()], s = emptyState(["a", "b"]);
+    const first = await save(2, s, { writer: one, running: true, beat: 1 });
+    expect((await send("open", { day: 2 })).saved).toMatchObject({ writer: one, beat: 1 });
+
+    // Laptop two is up to date, so it hears nothing until laptop one moves on.
+    expect((await send("watch", { day: 2, version: first.version })).saved).toBeNull();
+    const moved = await save(2, s, { writer: one, running: true, beat: 2, version: first.version });
+    expect((await send("watch", { day: 2, version: first.version })).saved).toMatchObject({ version: moved.version, beat: 2 });
+
+    // An out-of-date laptop can't overwrite. One that has the newest can take over, and then the first is refused.
+    expect((await save(2, s, { writer: two, beat: 0, version: first.version })).version).toBeNull();
+    const taken = await save(2, s, { writer: two, running: true, beat: 3, version: moved.version });
+    expect(taken.version).toBe(moved.version + 1);
+    expect((await save(2, s, { writer: one, beat: 2, version: moved.version })).version).toBeNull();
+    expect((await send("watch", { day: 2, version: 0 })).saved).toMatchObject({ writer: two, beat: 3 });
+  });
+  it("shows nothing to someone signed out", async () => {
+    signedOut = true;
+    expect((await send("watch", { day: 2, version: 0 })).status).toBe(401);
   });
 });

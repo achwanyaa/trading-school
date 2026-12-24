@@ -2,6 +2,8 @@
 export type Clock = { leftMs: number; since: number | null };
 export type SavedClock = { left_ms: number; running_since: string | null };
 
+/** A running clock saves every 20 seconds, so a fresh save from another page means that page is in use right now. */
+const IN_USE_MS = 30_000;
 /** Longer than this between two saves means the laptop was closed or asleep, not refreshed. */
 const AWAY_MS = 60_000;
 /** Browsers slow a hidden tab to about one tick a minute, so only a much longer gap counts as sleep. */
@@ -17,6 +19,10 @@ export function resume(saved: SavedClock, now: number): Clock {
   const gap = Math.max(0, now - Date.parse(saved.running_since));
   return gap > AWAY_MS ? { leftMs: saved.left_ms, since: null } : { leftMs: Math.max(0, saved.left_ms - gap), since: now };
 }
+
+/** True when another laptop or tab is running this lesson now. `mine` is every id this tab has saved under, so a refresh isn't mistaken for one. */
+export const ledElsewhere = (saved: SavedClock & { writer: string }, mine: string[], now: number) =>
+  saved.running_since !== null && now - Date.parse(saved.running_since) < IN_USE_MS && !mine.includes(saved.writer);
 
 /** Call on every tick. If the laptop slept, the time asleep isn't counted. */
 export function wake(c: Clock, lastTick: number, now: number): Clock {
