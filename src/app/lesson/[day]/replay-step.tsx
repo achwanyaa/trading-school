@@ -5,7 +5,7 @@ import { direction, formatMoney, lotRules, pipValue, riskOf, type Side } from "@
 import type { Action } from "@/lib/engine/replay";
 import { sameRiskElsewhere, usualWorstFall } from "@/lib/engine/score";
 import { MISSIONS, pipsOf } from "@/lib/lesson/missions";
-import { chartFor, grade, type GradedTrade, play, recentMove, traderOf } from "@/lib/lesson/run";
+import { chartFor, grade, type GradedTrade, play, recentMove, rolesFor } from "@/lib/lesson/run";
 import { type Plan, runKey, runSeats, type SavedRun } from "@/lib/lesson/state";
 import type { ReplaySpec, Seat, Step } from "@/lib/lesson/types";
 import { type Line, type Mark, PriceChart } from "./price-chart";
@@ -20,26 +20,26 @@ export function ReplayStep({ step, state, update, names }: StepProps<Extract<Ste
   const { run } = step, seats = runSeats(run.who, state.here);
   const desk = (seat: Seat | null) => {
     const key = runKey(step.id, seat);
-    return <Desk key={key} run={run} seat={seat} names={names} saved={state.runs[key] ?? freshRun(run)} onChange={(f, within) => update((s) => ({ ...s, runs: { ...s.runs, [key]: f(s.runs[key] ?? freshRun(run)) } }), within)} />;
+    return <Desk key={key} run={run} seat={seat} team={state.here} names={names} saved={state.runs[key] ?? freshRun(run)} onChange={(f, within) => update((s) => ({ ...s, runs: { ...s.runs, [key]: f(s.runs[key] ?? freshRun(run)) } }), within)} />;
   };
   return <><Text lines={step.intro} />{seats[0] === null ? desk(null) : <Tabs here={state.here} names={names}>{desk}</Tabs>}</>;
 }
 
 type Change = (f: (r: SavedRun) => SavedRun, within?: number) => void;
-type DeskProps = { run: ReplaySpec; seat: Seat | null; names: Names; saved: SavedRun; onChange: Change; extra?: boolean };
+type DeskProps = { run: ReplaySpec; seat: Seat | null; team: Seat[]; names: Names; saved: SavedRun; onChange: Change; extra?: boolean };
 
-function Desk({ run, seat, names, saved, onChange, extra }: DeskProps) {
+function Desk({ run, seat, team, names, saved, onChange, extra }: DeskProps) {
   const symbol = SYMBOLS[run.chart.symbol], [fast, setFast] = useState(false), [said, setSaid] = useState(""), [more, setMore] = useState(false);
   const candles = useMemo(() => chartFor(run, seat, saved.attempt), [run, seat, saved.attempt]);
   const at = Math.min(saved.at, candles.length - 1), k = candles[at]!;
   const result = useMemo(() => play(run, candles, at, saved.actions), [run, candles, at, saved.actions]);
-  const graded = useMemo(() => grade(run, { ...saved, at, seat }, candles), [run, candles, at, saved, seat]);
+  const graded = useMemo(() => grade(run, { ...saved, at, seat, team }, candles), [run, candles, at, saved, seat, team]);
   // The engine closes whatever is left at the last candle, so a trade that ended there is really still open.
   const open = result.trades.find((t) => t.reason === "end"), closed = graded.trades.filter((t) => t.reason !== "end"), last = closed.toSorted((x, y) => x.closedAt - y.closedAt).at(-1);
   const order = result.waiting.length ? saved.actions.find((a) => a.type === "open" && a.id === result.waiting[0]) as Extract<Action, { type: "open" }> : undefined;
   const balance = result.balance - (open?.net ?? 0), ended = at === candles.length - 1, broke = !open && balance < 1;
   const full = run.maxTrades !== null && closed.length + (open ? 1 : 0) >= run.maxTrades, finished = full && !open;
-  const trader = traderOf(run, seat, closed.length), manager = trader === "a" ? "b" : "a", needsOk = seat === null;
+  const { trader, manager } = rolesFor(run, seat, team, closed.length), needsOk = seat === null;
   const earned = (run.missions ?? []).map((_, i) => graded.missions[i]! || (saved.earned ?? []).includes(i));
 
   const canMove = !ended && !saved.plan && !finished;
@@ -136,11 +136,12 @@ function Desk({ run, seat, names, saved, onChange, extra }: DeskProps) {
   }
 }
 
+const ALONE: Seat[] = ["a"];
 /** More of the same on a new chart. It isn't saved and never counts, so it can't be used to chase a better score. */
 function Extra({ run, names }: { run: ReplaySpec; names: Names }) {
   const free = useMemo<ReplaySpec>(() => ({ ...run, who: "each", maxTrades: null, floor: undefined }), [run]);
   const [saved, setSaved] = useState(() => freshRun(free, 1 + Math.floor(Math.random() * 900)));
-  return <div className="extra"><h3>Extra practice. It isn’t saved and doesn’t count.</h3><Desk run={free} seat="a" names={names} saved={saved} onChange={(f) => setSaved(f)} extra /></div>;
+  return <div className="extra"><h3>Extra practice. It isn’t saved and doesn’t count.</h3><Desk run={free} seat="a" team={ALONE} names={names} saved={saved} onChange={(f) => setSaved(f)} extra /></div>;
 }
 
 function Quick({ run, bid, ask, onSend }: { run: ReplaySpec; bid: number; ask: number; onSend: (p: Plan) => void }) {

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Clock, ledElsewhere, pause, resume, start, timeLeft, wake } from "@/lib/lesson/clock";
-import { emptyState, type LessonState } from "@/lib/lesson/state";
+import { type Each, emptyState, type LessonState } from "@/lib/lesson/state";
 import type { Lesson, Question, Seat } from "@/lib/lesson/types";
 import type { OpenedLesson, SavedLesson } from "@/server/lesson";
 import { postJson } from "../../post";
@@ -20,7 +20,7 @@ const ELSEWHERE = "This lesson is being led from another screen.";
  */
 export function useLesson(lesson: Lesson) {
   const [live, setLive] = useState<Live | null>(null);
-  const [extra, setExtra] = useState<{ missed: Record<Seat, Question[]>; finished: Seat[] }>({ missed: { a: [], b: [] }, finished: [] });
+  const [extra, setExtra] = useState<{ missed: Each<Question[]>; finished: Seat[] }>({ missed: {}, finished: [] });
   const [status, setStatus] = useState<Status>("saved");
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);

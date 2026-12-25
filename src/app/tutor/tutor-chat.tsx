@@ -28,7 +28,7 @@ export function TutorChat({ day, questions, tutor, saved, onSave }: Props) {
     setError("");
     try {
       const { reply } = await postJson<{ reply: string | null }>("/api/tutor", { day, question: ask, messages: next.slice(-9) });
-      if (reply === null) throw new Error("No AI is connected. Explain it to your partner instead.");
+      if (reply === null) throw new Error("No AI is connected. Explain it to each other instead.");
       const all: Chats = { ...chats, [ask]: [...next, { role: "assistant", content: reply }] };
       setChats(all);
       // A saved lesson has a size limit, so only the newest part of a very long chat is kept.
@@ -67,7 +67,7 @@ export function TutorChat({ day, questions, tutor, saved, onSave }: Props) {
       ) : (
         <div>
           <h2>{questions[ask]}</h2>
-          <p>No AI is connected, so explain this one to your partner. They may only ask questions.</p>
+          <p>No AI is connected, so explain this one to each other. Listeners may only ask questions.</p>
           <Link className="btn go" href="/settings/ai">Connect an AI</Link>
         </div>
       )}

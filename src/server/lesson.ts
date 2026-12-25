@@ -3,14 +3,14 @@ import { randomUUID } from "node:crypto";
 import { lessonFor, questionById } from "@/content/lessons";
 import { lessonAccess } from "@/lib/lesson/access";
 import { chartFor, grade } from "@/lib/lesson/run";
-import { type LessonState, lessonState, runKey, runSeats } from "@/lib/lesson/state";
+import { type Each, type LessonState, lessonState, runKey, runSeats } from "@/lib/lesson/state";
 import { type Lesson, type Question, type Seat, stepsIn } from "@/lib/lesson/types";
 import { type Learner, signedIn } from "./auth";
 import { Refusal } from "./refusal";
 import { adminClient, userClient } from "./supabase";
 
 export type SavedLesson = { beat: number; left_ms: number; running_since: string | null; state: LessonState; version: number; writer: string };
-export type OpenedLesson = { saved: SavedLesson | null; missed: Record<Seat, Question[]>; finished: Seat[]; now: number };
+export type OpenedLesson = { saved: SavedLesson | null; missed: Each<Question[]>; finished: Seat[]; now: number };
 
 export function openDay(day: number): { lesson: Lesson; trial: boolean } {
   const lesson = lessonFor(day);
@@ -37,14 +37,14 @@ export async function openLesson(day: number): Promise<OpenedLesson> {
   ]);
   const error = sessions.error ?? answers.error;
   if (error) throw new Error(`Couldn't read progress: ${error.message}`);
-  const missed = (seat: Seat): Question[] => {
-    const id = learners.find((l) => l.seat === seat)!.id, last = new Map<string, { day: number; correct: boolean }>();
+  const missed = ({ id }: Learner): Question[] => {
+    const last = new Map<string, { day: number; correct: boolean }>();
     for (const a of answers.data!) if (a.learner_id === id && a.day < day && (last.get(a.question)?.day ?? 0) < a.day) last.set(a.question, a);
     return [...last].filter(([, a]) => !a.correct).flatMap(([q]) => questionById(q) ?? []);
   };
   return {
     saved,
-    missed: { a: missed("a"), b: missed("b") },
+    missed: Object.fromEntries(learners.map((l) => [l.seat, missed(l)])),
     finished: trial ? [] : learners.filter((l) => sessions.data!.some((s) => s.learner_id === l.id && s.finished_at)).map((l) => l.seat),
     now: Date.now(),
   };
@@ -109,7 +109,7 @@ export function recordsFor(lesson: Lesson, state: LessonState, learners: Learner
       let result;
       try {
         if (saved.at >= candles.length) throw new Error("Past the end of the chart");
-        result = grade(step.run, { ...saved, seat, attempt }, candles);
+        result = grade(step.run, { ...saved, seat, attempt, team: state.here }, candles);
       } catch (e) {
         throw new Refusal(`The saved trades don't add up, so nothing was recorded. ${e instanceof Error ? e.message : ""}`);
       }

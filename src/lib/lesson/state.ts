@@ -1,9 +1,9 @@
 // Everything a lesson remembers. The browser saves it as you go; the server checks its shape, then works out the scores from it.
 import { z } from "zod";
-import type { Seat } from "./types";
+import { type Seat, SEATS } from "./types";
 
-const seat = z.enum(["a", "b"]);
-const each = <T extends z.ZodType>(t: T) => z.object({ a: t.optional(), b: t.optional() });
+const seat = z.enum(SEATS);
+const each = <T extends z.ZodType>(t: T) => z.object({ a: t.optional(), b: t.optional(), c: t.optional() });
 const id = z.string().min(1).max(40);
 const count = z.number().int().min(0).max(100_000);
 const pick = z.number().int().min(0).max(23);
@@ -32,7 +32,7 @@ const run = z.object({
 
 export const lessonState = z.object({
   /** Who came today. */
-  here: z.array(seat).max(2),
+  here: z.array(seat).max(SEATS.length),
   done: z.boolean().optional(),
   picks: z.record(id, each(pick)),
   quiz: z.record(id, each(z.record(id, z.object({ first: pick, last: pick })))),
@@ -46,10 +46,10 @@ export const lessonState = z.object({
 export type LessonState = z.infer<typeof lessonState>;
 export type SavedRun = z.infer<typeof run>;
 export type Plan = z.infer<typeof plan>;
-export type Each<T> = { a?: T; b?: T };
+export type Each<T> = Partial<Record<Seat, T>>;
 
 export const emptyState = (here: Seat[]): LessonState => ({ here, picks: {}, quiz: {}, drills: {}, runs: {}, hunts: {}, chats: {}, journal: {} });
 
-/** The learner a replay belongs to, or null when the two of them share it. */
-export const runSeats = (who: "each" | "team", here: Seat[]): (Seat | null)[] => (who === "team" && here.length === 2 ? [null] : here);
+/** The learner a replay belongs to, or null when it is shared. Someone on their own trades alone. */
+export const runSeats = (who: "each" | "team", here: Seat[]): (Seat | null)[] => (who === "team" && here.length > 1 ? [null] : here);
 export const runKey = (step: string, s: Seat | null) => `${step}:${s ?? "both"}`;

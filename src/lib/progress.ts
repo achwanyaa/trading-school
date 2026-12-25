@@ -8,7 +8,7 @@ export function courseDay(now: Date, start: string): number {
 }
 
 /**
- * Finished sessions in a row, counted back from today. Pass one learner for their own streak, or both for the shared one.
+ * Finished sessions in a row, counted back from today. Pass one learner for their own streak, or all of them for the shared one.
  * Rest days are skipped. Each learner gets one free miss a week. Today can't break a streak, because it isn't over yet.
  */
 export function streak(learners: ReadonlySet<number>[], today: number, isRest: (day: number) => boolean): number {

@@ -14,7 +14,7 @@ export default async function Page() {
   if (canSetUp) redirect("/setup");
   return (
     <>
-      <Title title="Sign in">Pick up where you both left off.</Title>
+      <Title title="Sign in">Pick up where you all left off.</Title>
       <Band>
         <LoginForm />
         <p className="after">Forgot the password? On the computer with the course files, run <code>npm run login-link</code>.</p>

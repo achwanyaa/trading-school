@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { clockText } from "@/lib/lesson/clock";
-import { BEAT_NAMES, type Lesson, type Seat } from "@/lib/lesson/types";
+import { BEAT_NAMES, type Lesson, type Seat, SEATS } from "@/lib/lesson/types";
 import { postJson } from "../../post";
 import { type Names, StepView } from "./steps";
 import { useLesson } from "./use-lesson";
@@ -83,7 +83,7 @@ export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor 
       <section className="band soft">
         <div className="in row">
           {back !== null ? <button className="go" onClick={() => go(null)}>{done ? "Back to the summary" : "Back to where you were"}</button>
-            : L.following ? <span>The screen that’s leading moves you both on.</span>
+            : L.following ? <span>The screen that’s leading moves everyone on.</span>
             : last ? <button className="go" disabled={ending === "Working out your scores…"} onClick={finish}>Finish day {lesson.day}</button>
             : <button className="go" onClick={() => { moved.current = true; L.next(); }}>Next: {lesson.beats[beat + 1]!.title}</button>}
           <span role="status">{ending}</span>
@@ -97,7 +97,7 @@ type DoorProps = Pick<Props, "lesson" | "title" | "cover" | "cliffhanger" | "tri
 
 /** Before the lesson starts, and after it ends. */
 function Door({ lesson, title, cover, cliffhanger, trial, names, done, finished, onBegin, onLook }: DoorProps) {
-  const free = (["a", "b"] as const).filter((s) => !finished.includes(s));
+  const free = SEATS.filter((s) => names[s] && !finished.includes(s));
   const [here, setHere] = useState<Seat[]>(free);
   const start = here.filter((s) => free.includes(s));
   return (

@@ -134,7 +134,7 @@ export const day001: Lesson = {
     },
     {
       type: "journal", title: "Teach it back", minutes: 10, steps: [
-        { id: "d1-teach", activity: "teach_back", intro: "Whoever is newer to this explains. The other may only ask questions. If you can’t teach it, you repeat it." },
+        { id: "d1-teach", activity: "teach_back", intro: "Whoever is newest to this explains. Everyone else may only ask questions. If you can’t teach it, you repeat it." },
         { id: "d1-journal", activity: "journal", title: "One line each", intro: "Saved to your own profile.", prompts: ["What surprised you today?"] },
       ],
     },

@@ -9,6 +9,7 @@ import { aiSettings } from "@/server/ai";
 import { requireSignIn } from "@/server/auth";
 import { Band, Title } from "../../band";
 import { Player } from "./player";
+import type { Names } from "./steps";
 
 type Props = { params: Promise<{ day: string }> };
 const dayOf = async ({ params }: Props) => {
@@ -38,7 +39,7 @@ export default async function Page(props: Props) {
   return (
     <Player
       lesson={lesson} title={info.title} cover={info.cover} cliffhanger={info.cliffhanger} trial={access.trial}
-      names={{ a: learners[0]!.name, b: learners[1]!.name }} tutor={active ? PROVIDERS[active].name : null}
+      names={Object.fromEntries(learners.map((l) => [l.seat, l.name])) as Names} tutor={active ? PROVIDERS[active].name : null}
     />
   );
 }

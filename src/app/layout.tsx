@@ -9,7 +9,7 @@ import "./globals.css";
 const bowlby = Bowlby_One({ weight: "400", subsets: ["latin"], variable: "--font-bowlby" });
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
 
-export const metadata: Metadata = { title: "Forex course for two", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Forex course", robots: { index: false, follow: false } };
 
 export default async function Layout({ children }: { children: ReactNode }) {
   // Every page depends on who is signed in, so none can be made ahead of time.

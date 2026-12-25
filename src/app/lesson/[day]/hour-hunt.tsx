@@ -29,7 +29,7 @@ export function HourHunt({ step, state, update, names }: StepProps<Extract<Step,
     <>
       <Text lines={step.intro} />
       {state.here.length > 1 && looking !== next ? (
-        <div className="row"><p><b>{names[next!]}’s turn.</b> The other one looks away.</p><button className="go" onClick={() => { setLooking(next!); setChoice(null); }}>I’m {names[next!]}</button></div>
+        <div className="row"><p><b>{names[next!]}’s turn.</b> Everyone else looks away.</p><button className="go" onClick={() => { setLooking(next!); setChoice(null); }}>I’m {names[next!]}</button></div>
       ) : (
         <>
           <p role="status">{names[next!]}: <b>{left > 0 ? `${left} ${left === 1 ? "peek" : "peeks"} left. Tap an hour to see its spread.` : "No peeks left. Tap the hour you think is cheapest, then lock it in."}</b></p>

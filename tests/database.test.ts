@@ -118,8 +118,8 @@ describe("saving a lesson", () => {
 });
 
 describe("the database's own checks", () => {
-  it("allows only two profiles and one course login", async () => {
-    await expect(db.exec("insert into profiles (seat, display_name) values ('c', 'Three')")).rejects.toThrow(/check/);
+  it("allows three profiles and one course login", async () => {
+    await expect(db.exec("insert into profiles (seat, display_name) values ('d', 'Four')")).rejects.toThrow(/check/);
     await expect(db.exec("insert into profiles (seat, display_name) values ('a', 'Three')")).rejects.toThrow(/unique/);
     await expect(db.exec(`insert into course_login (user_id) values ('${X}')`)).rejects.toThrow(/unique/);
     await expect(db.exec(`insert into course_login (only_one, user_id) values (false, '${X}')`)).rejects.toThrow(/check/);

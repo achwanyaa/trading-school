@@ -8,8 +8,11 @@ import { missionsDone } from "./missions";
 import type { SavedRun } from "./state";
 import type { ReplaySpec, RunRules, Seat } from "./types";
 
-/** `seat` is null when both learners share the run. */
-export type RunInput = SavedRun & { seat: Seat | null };
+/** `seat` is null when the run is shared, and `team` is who shares it, in turn order. */
+export type RunInput = SavedRun & { seat: Seat | null; team: Seat[] };
+
+/** Everyone gets their own market, so nobody can copy. */
+const OWN_CHART: Record<Seat, number> = { a: 0, b: 5000, c: 20_900 };
 
 export type GradedTrade = ClosedTrade & { trader: Seat; graded: Score | null };
 export type Graded = {
@@ -23,12 +26,15 @@ export type Graded = {
 };
 
 export function chartFor(run: ReplaySpec, seat: Seat | null, attempt: number): Candle[] {
-  return simulate({ ...run.chart, seed: run.chart.seed + (seat === "b" ? 5000 : 0) + attempt * 100_000 });
+  return simulate({ ...run.chart, seed: run.chart.seed + (seat ? OWN_CHART[seat] : 0) + attempt * 100_000 });
 }
 
-/** In a shared run the first half belongs to one learner and the second half to the other. */
-export const traderOf = (run: ReplaySpec, seat: Seat | null, tradeNumber: number): Seat =>
-  seat ?? (tradeNumber < (run.maxTrades ?? Infinity) / 2 ? "a" : "b");
+/** A shared run is split into equal turns: 10 and 10 for two learners, 7, 7 and 6 for three. The next person along is the risk manager. */
+export function rolesFor(run: ReplaySpec, seat: Seat | null, team: Seat[], tradeNumber: number): { trader: Seat; manager: Seat } {
+  if (seat) return { trader: seat, manager: seat };
+  const turn = Math.min(team.length - 1, Math.floor((tradeNumber * team.length) / (run.maxTrades ?? Infinity)));
+  return { trader: team[turn]!, manager: team[(turn + 1) % team.length]! };
+}
 
 export function play(run: ReplaySpec, candles: Candle[], at: number, actions: Action[]): ReplayResult {
   return runReplay({
@@ -58,7 +64,7 @@ export function grade(run: ReplaySpec, input: RunInput, candles = chartFor(run, 
   const trades = r.trades
     .map((t): GradedTrade => {
       const o = order.get(t.id)!;
-      return { ...t, trader: traderOf(run, input.seat, o.i), graded: run.rules ? scoreOne(run, run.rules, candles, t, o.at) : null };
+      return { ...t, trader: rolesFor(run, input.seat, input.team, o.i).trader, graded: run.rules ? scoreOne(run, run.rules, candles, t, o.at) : null };
     })
     .sort((x, y) => order.get(x.id)!.i - order.get(y.id)!.i);
   const sum = (f: (t: ClosedTrade) => number) => trades.reduce((n, t) => n + f(t), 0);

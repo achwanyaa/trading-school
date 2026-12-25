@@ -236,3 +236,24 @@ describe("two laptops on one lesson", () => {
     expect((await send("watch", { day: 2, version: 0 })).status).toBe(401);
   });
 });
+
+describe("a third learner", () => {
+  it("joins, trades on Tuesday with one other, and has a market of their own on Wednesday", async () => {
+    signedOut = false;
+    await fake.db.exec("delete from lesson_progress; delete from sessions; delete from replays; delete from quiz_answers; delete from journal_entries; insert into profiles (seat, display_name) values ('c', 'Three')");
+    on("2027-01-06");
+    await renew();
+    const pair = quizState(2, ["a", "c"]), team = runOf(2, "d2-replay");
+    pair.runs["d2-replay:both"] = trades(team, null, Array.from({ length: 12 }, (_, i) => 45 + i * 60), 860);
+    await save(2, pair, { writer: randomUUID() });
+    expect(await send("finish", { day: 2 })).toMatchObject({ status: 200, recorded: true });
+    expect(await rows("select p.seat, count(*)::int n from trades t join profiles p on p.id = t.learner_id group by 1 order by 1")).toEqual([{ seat: "a", n: 10 }, { seat: "c", n: 2 }]);
+    expect((await send("open", { day: 2 })).finished).toEqual(["a", "c"]);
+
+    const run = runOf(3, "d3-replay"), all = quizState(3, ["a", "b", "c"]);
+    for (const seat of ["a", "b", "c"] as const) all.runs[`d3-replay:${seat}`] = trades(run, seat, [45, 120], 300);
+    await save(3, all, { writer: randomUUID() });
+    expect(await send("finish", { day: 3 })).toMatchObject({ status: 200, recorded: true });
+    expect(await rows("select count(distinct learner_id)::int people, count(distinct chart)::int charts from replays where day = 3")).toEqual([{ people: 3, charts: 3 }]);
+  });
+});

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ACCOUNTS } from "@/lib/engine/config";
 import type { Action } from "@/lib/engine/replay";
 import { DRILL_KINDS, drillQuestion } from "@/lib/lesson/drills";
-import { chartFor, grade, recentMove, traderOf } from "@/lib/lesson/run";
-import type { ReplaySpec } from "@/lib/lesson/types";
+import { chartFor, grade, recentMove, rolesFor } from "@/lib/lesson/run";
+import type { ReplaySpec, Seat } from "@/lib/lesson/types";
 import { type ChartSpec, scripted, simulate, SPREAD_BY_HOUR } from "@/lib/market/simulate";
 
 const spec: ChartSpec = { symbol: "EURUSD", seed: 11, count: 3000, minutes: 15, start: "2026-11-02T00:00:00Z", price: 1.1, volPips: 5, spreadPips: SPREAD_BY_HOUR };
@@ -86,11 +86,20 @@ describe("grading a run", () => {
     return { type: "open", id, at, side: buy ? "buy" : "sell", lots: 0.01, stop: Number((e - s * 0.0009).toFixed(5)), target: Number((e + s * 0.0009).toFixed(5)) };
   };
   const actions = [place("w", 40), place("x", 90, true), place("y", 140), place("z", 190)];
-  const g = grade(run, { seat: null, attempt: 0, at: 299, actions, vetoes: [] });
+  const g = grade(run, { seat: null, team: ["a", "b"], attempt: 0, at: 299, actions, vetoes: [] });
   it("gives each half to one learner and marks trades against the rule", () => {
     expect(g.trades.map((t) => t.trader)).toEqual(["a", "a", "b", "b"]);
     expect(g.trades.map((t) => t.graded!.score)).toEqual([100, 80, 100, 100]);
-    expect(traderOf(run, "b", 0)).toBe("b");
+    expect(rolesFor(run, "b", ["a", "b"], 0).trader).toBe("b");
+  });
+  it("shares 20 trades fairly, and the trader is never their own risk manager", () => {
+    const day = { ...run, maxTrades: 20 };
+    const turns = (team: Seat[]) => Array.from({ length: 20 }, (_, i) => rolesFor(day, null, team, i));
+    const count = (team: Seat[]) => team.map((s) => turns(team).filter((t) => t.trader === s).length);
+    expect(count(["a", "b"])).toEqual([10, 10]);
+    expect(count(["a", "c"])).toEqual([10, 10]);
+    expect(count(["a", "b", "c"])).toEqual([7, 7, 6]);
+    for (const team of [["a", "b"], ["b", "c"], ["a", "b", "c"]] as Seat[][]) expect(turns(team).every((t) => t.trader !== t.manager)).toBe(true);
   });
   it("adds the money up", () => {
     const { movement, spread, commission, swap, net } = g.totals;
@@ -101,6 +110,6 @@ describe("grading a run", () => {
   });
   it("fails a veto with no reason", () => {
     const veto = { at: 1, trader: "a" as const, side: "buy" as const, lots: 0.01, riskPct: 0.45, reason: " " };
-    expect(grade(run, { seat: null, attempt: 0, at: 299, actions, vetoes: [veto] }).passed).toBe(false);
+    expect(grade(run, { seat: null, team: ["a", "b"], attempt: 0, at: 299, actions, vetoes: [veto] }).passed).toBe(false);
   });
 });

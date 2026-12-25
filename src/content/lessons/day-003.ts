@@ -100,7 +100,7 @@ export const day003: Lesson = {
           id: "d3-hunt", activity: "hour_hunt", title: "Find the cheapest hour to trade EUR/USD", seed: 303, probes: 5,
           intro: [
             "The spreads for one simulated day are hidden. You each get five peeks, one hour at a time. Then lock in the hour you think is cheapest.",
-            "Don’t show each other your peeks until you’ve both locked in.",
+            "Don’t show each other your peeks until you’ve all locked in.",
           ],
         },
         {
@@ -124,7 +124,7 @@ export const day003: Lesson = {
     },
     {
       type: "journal", title: "Teach it back", minutes: 10, steps: [
-        { id: "d3-teach", activity: "teach_back", intro: "Whoever is newer to this explains. The other may only ask questions." },
+        { id: "d3-teach", activity: "teach_back", intro: "Whoever is newest to this explains. Everyone else may only ask questions." },
         { id: "d3-journal", activity: "journal", title: "One line each", intro: "Saved to your own profile.", prompts: ["What hour will you try to trade, and why?"] },
       ],
     },

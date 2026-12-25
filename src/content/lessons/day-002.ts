@@ -97,7 +97,7 @@ export const day002: Lesson = {
         {
           id: "d2-replay", activity: "replay", title: "20 trades, one account, two jobs",
           intro: [
-            "One of you is the trader and picks each trade. The other is the risk manager and can veto it, but only with a reason. You swap after 10.",
+            "One of you is the trader and picks each trade. Someone else is the risk manager and can veto it, but only with a reason. Everyone gets a turn at trading, and the screen says whose it is.",
             "Pass if the balance never drops below $180. Keep every loss under 0.5% and you can lose all 20 and still pass. That’s the point of the limit.",
             "Today’s practice rule: trade the way price moved over the last 20 candles. It’s here so you can practise following a rule. On coin-flip prices no rule wins money.",
           ],
@@ -116,7 +116,7 @@ export const day002: Lesson = {
     },
     {
       type: "journal", title: "Teach it back", minutes: 10, steps: [
-        { id: "d2-teach", activity: "teach_back", intro: "Whoever is newer to this explains. The other may only ask questions." },
+        { id: "d2-teach", activity: "teach_back", intro: "Whoever is newest to this explains. Everyone else may only ask questions." },
         { id: "d2-journal", activity: "journal", title: "One line each", intro: "Saved to your own profile.", prompts: ["Which veto was hardest to accept, and was it right?"] },
       ],
     },

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Choose a password", referrer: "no-re
 export default function Page() {
   return (
     <>
-      <Title title="Choose your password">You both sign in with it, on every laptop. Saving it signs other devices out.</Title>
+      <Title title="Choose your password">You all sign in with it, on every laptop. Saving it signs other devices out.</Title>
       <Band><PasswordForm min={MIN_PASSWORD} /></Band>
     </>
   );

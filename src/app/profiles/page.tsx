@@ -9,7 +9,7 @@ export default async function Page() {
   const learners = await requireSignIn();
   return (
     <>
-      <Title title="Your profiles">One sign-in for both of you. Progress and scores are kept for each profile.</Title>
+      <Title title="Your profiles">One sign-in for all of you. Progress and scores are kept for each profile.</Title>
       <Band>
         <ul className="two">
           {learners.map((l) => (

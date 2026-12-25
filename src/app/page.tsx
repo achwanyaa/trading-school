@@ -45,7 +45,7 @@ export default async function Home() {
             );
           })}
         </ul>
-        <p>Shared streak: <b>{plural(streak(learners.map(finished), today, isRestDay), "session")}</b>. It grows only when you both finish.</p>
+        <p>Shared streak: <b>{plural(streak(learners.map(finished), today, isRestDay), "session")}</b>. It grows only when you all finish.</p>
         {today < 1 ? (
           <>
             <h2 className="after">Try a lesson before the course starts</h2>

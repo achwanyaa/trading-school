@@ -1,11 +1,12 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { Seat } from "@/lib/lesson/types";
 import { adminClient, userClient } from "./supabase";
 
-export type Learner = { id: string; seat: "a" | "b"; name: string; trophy: string | null };
+export type Learner = { id: string; seat: Seat; name: string; trophy: string | null };
 
-/** The two profiles, if the course login is signed in. Null otherwise. */
+/** Every profile, if the course login is signed in. Null otherwise. */
 export const signedIn = cache(async (): Promise<Learner[] | null> => {
   const db = await userClient();
   // Checks the login's signature. Reading the cookie alone would trust something anyone can fake.

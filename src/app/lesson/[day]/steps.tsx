@@ -14,7 +14,7 @@ import type { Update } from "./use-lesson";
 export type Names = Record<Seat, string>;
 type StepOf<A> = Extract<Step, { activity: A }>;
 export type StepProps<S = Step> = { step: S; state: LessonState; update: Update; names: Names };
-type All = StepProps & { lesson: Lesson; missed: Record<Seat, Question[]>; tutor: string | null };
+type All = StepProps & { lesson: Lesson; missed: Each<Question[]>; tutor: string | null };
 
 export function StepView(p: All) {
   const { step } = p;
@@ -109,7 +109,7 @@ function CatchTheAi({ step, state, update, names }: StepProps<StepOf<"catch_the_
 }
 
 function Quiz({ step, state, update, names, missed }: StepProps<StepOf<"quiz">> & Pick<All, "missed">) {
-  const forSeat = (s: Seat) => [...step.questions, ...(step.missed ? missed[s] : [])];
+  const forSeat = (s: Seat) => [...step.questions, ...(step.missed ? missed[s] ?? [] : [])];
   const given = (s: Seat) => state.quiz[step.id]?.[s] ?? {};
   const answer = (seat: Seat, q: Question, i: number) => update((s) => {
     const was = s.quiz[step.id]?.[seat]?.[q.id];

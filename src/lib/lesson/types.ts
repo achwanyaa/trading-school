@@ -3,7 +3,9 @@ import type { ChartSpec } from "../market/simulate";
 import type { DrillKind } from "./drills";
 import type { MissionId } from "./missions";
 
-export type Seat = "a" | "b";
+/** One seat for each learner. To add another, add it here, give it a chart in run.ts, and widen the check in the database. */
+export const SEATS = ["a", "b", "c"] as const;
+export type Seat = (typeof SEATS)[number];
 export type BeatType = "cold_open" | "recall" | "learn" | "ai_practice" | "challenge" | "reveal" | "journal";
 /** `id` must never change once a lesson has been taught, because saved answers point to it. */
 export type Question = { id: string; q: string; options: string[]; answer: number; why: string };
@@ -19,7 +21,7 @@ export type ReplaySpec = {
   view: "line" | "candles";
   /** Candles already on screen at the start. */
   warmup: number;
-  /** Turns: each learner has their own chart, or both share one and swap roles halfway. */
+  /** Turns: each learner has their own chart, or everyone shares one and the roles move round. */
   who: "each" | "team";
   maxTrades: number | null;
   stops: boolean;

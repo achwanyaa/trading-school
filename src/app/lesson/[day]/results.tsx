@@ -18,8 +18,8 @@ export function Results({ step, state, names, lesson }: StepProps<Extract<Step, 
     <>
       <div className="two">
         {runSeats(run.who, state.here).map((seat) => {
-          const saved = state.runs[runKey(from.id, seat)], g = saved && grade(run, { ...saved, seat });
-          const who = seat ? names[seat] : `${names.a} and ${names.b}`;
+          const saved = state.runs[runKey(from.id, seat)], g = saved && grade(run, { ...saved, seat, team: state.here });
+          const who = seat ? names[seat] : new Intl.ListFormat("en-GB").format(state.here.map((s) => names[s]));
           if (!g || (!g.trades.length && !saved.vetoes.length && !saved.earned?.length)) return <section key={who}><h2>{who}</h2><p>No trades this time.</p></section>;
           const scores = (s: Seat) => g.trades.flatMap((t) => (t.trader === s && t.graded ? [t.graded.score] : []));
           const parts: [string, number][] = [["What price did", g.totals.movement], ["Spread", -g.totals.spread], ...(run.account.commissionPerLot ? [["Commission", -g.totals.commission] as [string, number]] : []), ...(run.swap ? [["Swap", g.totals.swap] as [string, number]] : [])];
