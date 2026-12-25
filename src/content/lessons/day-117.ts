@@ -1,0 +1,15 @@
+import { checklist, explain, lesson, lookBack, q, todo, write } from "./build";
+
+export const day117 = lesson(117, {
+  open: ["The trial", explain("rules", "You’re innocent of nothing", ["Your strategy stands accused of being lucky. One person prosecutes. The owner defends. The judge is the AI tutor, or the third person if there’s no AI key.", "In court, only numbers count. “I feel it works” will be struck from the record."])],
+  recall: [
+    q("How many tries do you mention with your best result?", ["All of them", "Only the good ones"], 0, "One of twelve is different from one."),
+    q("The stop and target were in one candle and the test counted a win. The prosecutor should say…", ["nothing", "“that’s a flattering test”"], 1, "It should count as a loss."),
+    q("A strategy that dies without its best three trades is…", ["patient", "fragile"], 1, "It needs luck to come back."),
+    q("Full Kelly is…", ["the sensible choice", "too much for anyone unsure of their win rate"], 1, "Which is everyone."),
+  ],
+  challenge: ["Court is in session", todo("order", "How it runs (20 minutes each)", ["The owner has three minutes to present: the rules, the unseen result, the range, the worst fall and what survived.", "The prosecutor has five minutes. Ask about the split, the costs, the number of tries, the best trade and the worst year.", "The judge asks two questions. For the AI: paste the numbers and write “You are the judge. Ask us two hard questions, one at a time. Then say whether the evidence rules out luck. Don’t comment on what the market will do.”", "Then swap places until everyone has been on trial."]), lookBack("evidence", "Exhibit A", "Your full test.", "d114-result"), lookBack("damage", "Exhibit B", "What the attacks did to it.", "d115-damage"), checklist("fair", "For the prosecutor", "Did you ask all of these?", ["Have you ever looked at the unseen years on a chart?", "How many versions did you test?", "What happens if costs go up by half?", "What happens without the best three trades?", "Which trades did you leave out, and why?"]), write("ruling", "The ruling", "Write it in the judge’s words, even if they hurt.", ["Cleared, guilty of luck, or not enough evidence", "The strongest point against me", "What I must do before I may appear again"])],
+  reveal: ["Guilty, cleared or not proven", explain("after", "What each one means", ["Cleared: the evidence is good enough to risk small money. It’s still not a promise.", "Not enough evidence: collect more trades with the same rules. Guilty: back to your idea, with your list of tries one longer.", "Tomorrow is Test 4. It decides one thing: demo, or a cent account."])],
+  journal: ["What was the best question anyone asked you?"],
+  tutor: ["everything in stage 4. Act as a fair, tough judge: ask about the split, costs, number of tries, best trades and worst year, one question at a time, then say whether luck has been ruled out. No market predictions.", "What’s the strongest evidence that it isn’t luck?", "What’s the weakest part of your case?", "What would you need to see to be sure?"],
+});

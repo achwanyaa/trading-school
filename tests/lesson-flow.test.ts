@@ -5,8 +5,9 @@ import { lessonFor } from "@/content/lessons";
 import { ledElsewhere, pause, resume, start, timeLeft, wake } from "@/lib/lesson/clock";
 import { cheapestHour, spreadDay } from "@/lib/lesson/hunt";
 import { chartFor, recentMove } from "@/lib/lesson/run";
+import { drawPaper } from "@/lib/lesson/exam";
 import { emptyState, type LessonState, type SavedRun } from "@/lib/lesson/state";
-import { type ReplaySpec, type Seat, stepsIn } from "@/lib/lesson/types";
+import { type ReplaySpec, type Seat, type Step, stepsIn } from "@/lib/lesson/types";
 import { twoAccounts } from "@/app/lesson/[day]/openers";
 import { fakeSupabase } from "./support/fake-supabase.ts";
 
@@ -115,12 +116,12 @@ describe("before the course", () => {
     const o = await send("open", { day: 1 });
     expect(o.saved).toMatchObject({ beat: 2, left_ms: 60_000, running_since: null, state: s });
     await save(1, s);
-    expect(await send("finish", { day: 1 })).toEqual({ status: 200, recorded: false });
+    expect(await send("finish", { day: 1 })).toEqual({ status: 200, recorded: false, retake: [] });
     expect(await rows("select * from sessions")).toEqual([]);
     expect(await rows("select * from quiz_answers")).toEqual([]);
   });
   it("refuses signed-out visitors, unwritten days and a broken state", async () => {
-    expect((await send("open", { day: 60 })).status).toBe(404);
+    expect((await send("open", { day: 7 })).status, "a rest day").toBe(404);
     expect((await save(1, { ...emptyState(["a"]), here: ["z"] } as never)).status).toBe(400);
     expect((await save(1, emptyState(["a"]), { beat: 25 })).status).toBe(400);
     signedOut = true;
@@ -130,8 +131,8 @@ describe("before the course", () => {
 });
 
 describe("the first three days", () => {
-  it("Monday: starts clean, records first answers and journals once, and never opens Tuesday early", async () => {
-    on("2027-01-04");
+  it("Day 1: starts clean, records first answers and journals once, and never opens day 2 early", async () => {
+    on("2027-01-01");
     await renew();
     expect((await send("open", { day: 1 })).saved, "the trial isn't carried over").toBeNull();
     expect((await send("open", { day: 2 })).status).toBe(403);
@@ -141,7 +142,7 @@ describe("the first three days", () => {
     s.journal["d1-journal"] = { a: ["Spread surprised me"], b: ["  "] };
     s.runs["d1-market:a"] = { attempt: 2, at: 200, vetoes: [], earned: [0], actions: [{ type: "open", id: "t1", at: 130, side: "buy", lots: 0.1 }, { type: "close", id: "t1", at: 150 }] };
     await save(1, s);
-    expect(await send("finish", { day: 1 })).toEqual({ status: 200, recorded: true });
+    expect(await send("finish", { day: 1 })).toEqual({ status: 200, recorded: true, retake: [] });
     expect(await rows("select count(*)::int n, count(*) filter (where correct)::int ok from quiz_answers")).toEqual([{ n: 8, ok: 7 }]);
     expect(await rows("select body from journal_entries")).toEqual([{ body: "Spread surprised me" }]);
     const [r] = await rows("select activity, source, jsonb_array_length(chart->'candles') as n, decisions from replays");
@@ -152,8 +153,8 @@ describe("the first three days", () => {
     expect((await send("open", { day: 1 })).finished).toEqual(["a", "b"]);
   });
 
-  it("Tuesday: brings back missed questions, and scores each trade for whoever made it", async () => {
-    on("2027-01-05");
+  it("Day 2: brings back missed questions, and scores each trade for whoever made it", async () => {
+    on("2027-01-02");
     const o = await send("open", { day: 2 });
     expect(o.missed.a.map((q: { id: string }) => q.id)).toEqual(["d1-q3"]);
     expect(o.missed.b).toEqual([]);
@@ -165,11 +166,12 @@ describe("the first three days", () => {
     expect(await rows("select p.seat, count(*)::int n, avg(score)::int score from trades t join profiles p on p.id = t.learner_id group by 1 order by 1")).toEqual([{ seat: "a", n: 10, score: 100 }, { seat: "b", n: 2, score: 100 }]);
     expect(await rows("select learner_id from replays where day = 2")).toEqual([{ learner_id: null }]);
     expect(await rows("select average, trades from trade_scores order by trades")).toEqual([{ average: 100, trades: 2 }, { average: 100, trades: 10 }]);
-    on("2027-01-06");
+    on("2027-01-04");
+    await renew();
     expect((await send("open", { day: 3 })).missed.a, "answered right on Tuesday").toEqual([]);
   });
 
-  it("Wednesday alone: works, then the other can catch up later", async () => {
+  it("Day 3 alone: works, then the other can catch up later", async () => {
     const run = runOf(3, "d3-replay"), one = quizState(3, ["a"]);
     one.runs["d3-replay:a"] = trades(run, "a", [45, 120, 200], 400);
     await save(3, one);
@@ -238,9 +240,9 @@ describe("two laptops on one lesson", () => {
 });
 
 describe("a third learner", () => {
-  it("joins, trades on Tuesday with one other, and has a market of their own on Wednesday", async () => {
+  it("joins one other for day 2, and whoever missed it does it before day 3", async () => {
     signedOut = false;
-    await fake.db.exec("delete from lesson_progress; delete from sessions; delete from replays; delete from quiz_answers; delete from journal_entries; insert into profiles (seat, display_name) values ('c', 'Three')");
+    await fake.db.exec("delete from lesson_progress; delete from sessions; delete from replays; delete from quiz_answers; delete from journal_entries; insert into profiles (seat, display_name) values ('c', 'Three'); insert into sessions (learner_id, day, finished_at) select id, 1, now() from profiles");
     on("2027-01-06");
     await renew();
     const pair = quizState(2, ["a", "c"]), team = runOf(2, "d2-replay");
@@ -252,8 +254,102 @@ describe("a third learner", () => {
 
     const run = runOf(3, "d3-replay"), all = quizState(3, ["a", "b", "c"]);
     for (const seat of ["a", "b", "c"] as const) all.runs[`d3-replay:${seat}`] = trades(run, seat, [45, 120], 300);
-    await save(3, all, { writer: randomUUID() });
+    const refused = await save(3, all, { writer: randomUUID() });
+    expect(refused).toMatchObject({ status: 403, error: "Two has Day 2 to do first." });
+    expect((await send("open", { day: 3 })).owed).toEqual({ a: [], b: [2], c: [] });
+    expect((await send("open", { day: 2 })).owed).toEqual({ a: [], b: [], c: [] });
+
+    const alone = quizState(2, ["b"]);
+    alone.runs["d2-replay:b"] = trades(team, "b", [45, 105], 200);
+    await save(2, alone, { writer: randomUUID(), version: (await send("watch", { day: 2, version: 0 })).saved.version });
+    expect(await send("finish", { day: 2 })).toMatchObject({ status: 200, recorded: true });
+    expect((await save(3, all, { writer: randomUUID() })).version).toBe(1);
     expect(await send("finish", { day: 3 })).toMatchObject({ status: 200, recorded: true });
     expect(await rows("select count(distinct learner_id)::int people, count(distinct chart)::int charts from replays where day = 3")).toEqual([{ people: 3, charts: 3 }]);
+  });
+});
+
+describe("a stage test", () => {
+  const PAST = "delete from lesson_progress; delete from trades; delete from replays; delete from quiz_answers; delete from journal_entries; delete from sessions";
+  const upTo = (day: number) => fake.db.exec(`${PAST}; insert into sessions (learner_id, day, finished_at) select p.id, d, now() from profiles p, generate_series(1, ${day - 1}) d`);
+  type ExamStep = Extract<Step, { activity: "exam" }>;
+  const examOf = (day: number) => stepsIn(lessonFor(day)!).find((s): s is ExamStep => s.activity === "exam")!;
+  /** Hands in a paper with this many right answers. */
+  const sit = (day: number, s: LessonState, seat: Seat, right: number, signed = true, seed = 5) => {
+    const step = examOf(day), questions = drawPaper(step.bank, step.count, seed);
+    (s.exams[step.id] ??= {})[seat] = { seed, handed: true, signed: signed ? step.signs.map((_, i) => i) : [], answers: Object.fromEntries(questions.map((q, i) => [q.id, i < right ? q.answer : (q.answer + 1) % q.options.length])) };
+    return questions;
+  };
+  const latest = async (day: number) => (await send("watch", { day, version: 0 })).saved?.version ?? 0;
+
+  it("records whoever passed, and keeps the day open for whoever didn't until they do", async () => {
+    signedOut = false;
+    await upTo(27);
+    on("2027-01-30");
+    await renew();
+    const s = quizState(27, ["a", "b", "c"]);
+    sit(27, s, "a", 16);
+    sit(27, s, "b", 15);
+    sit(27, s, "c", 20, false);
+    await save(27, s, { writer: randomUUID() });
+    const done = await send("finish", { day: 27 });
+    expect(done).toMatchObject({ status: 200, recorded: true });
+    expect(done.retake.map((r: { seat: Seat }) => r.seat)).toEqual(["b", "c"]);
+    expect(done.retake[0].why).toEqual(["75% on the paper, and the pass mark is 80%."]);
+    expect(done.retake[1].why[0]).toMatch(/^Not signed yet/);
+    expect(await rows("select p.seat from sessions s join profiles p on p.id = s.learner_id where day = 27")).toEqual([{ seat: "a" }]);
+    expect(await rows("select distinct p.seat from quiz_answers q join profiles p on p.id = q.learner_id"), "a failed paper isn't kept").toEqual([{ seat: "a" }]);
+
+    on("2027-02-01");
+    await renew();
+    expect((await save(29, emptyState(["a", "b"]), { writer: randomUUID() })).status, "the test comes first").toBe(403);
+    expect((await save(29, emptyState(["a"]), { writer: randomUUID() })).status).toBe(200);
+    const again = quizState(27, ["b", "c"]);
+    sit(27, again, "b", 18, true, 9);
+    sit(27, again, "c", 20, true, 9);
+    await save(27, again, { writer: randomUUID(), version: await latest(27) });
+    expect(await send("finish", { day: 27 })).toMatchObject({ status: 200, recorded: true, retake: [] });
+    expect((await send("open", { day: 29 })).owed).toEqual({ a: [], b: [], c: [] });
+  });
+
+  it("copes when the warm-up and the test ask the same question", async () => {
+    await upTo(83);
+    on("2027-03-27");
+    await renew();
+    const s = quizState(83, ["a"]), [same] = sit(83, s, "a", 20);
+    s.quiz["d83-recall"]!.a![same!.id] = { first: (same!.answer + 1) % same!.options.length, last: same!.answer };
+    await save(83, s, { writer: randomUUID() });
+    expect(await send("finish", { day: 83 })).toMatchObject({ status: 200, recorded: true, retake: [] });
+    expect(await rows(`select correct from quiz_answers where question = '${same!.id}'`)).toEqual([{ correct: false }]);
+  });
+
+  it("Test 2 looks at the latest 50 trades, so a bad start can be put right", async () => {
+    await upTo(62);
+    on("2027-03-06");
+    await renew();
+    const [{ id }] = await rows("select id from profiles where seat = 'a'"), replay = randomUUID();
+    await fake.db.exec(`insert into replays (id, learner_id, day, activity, symbol, source, chart, setup, decisions) values ('${replay}', '${id}', 46, 'd46-twenty', 'EURUSD', 'simulated', '{}', '{}', '{}')`);
+    const add = (from: number, n: number, ok: boolean, when: string) => fake.db.exec(`insert into trades (learner_id, replay_id, trade_key, side, lots, net, score, checks, detail, created_at) select '${id}', '${replay}', 't' || g, 'buy', 0.01, 1, 50, '{"rules": ${ok}}', '{}', '${when}' from generate_series(${from}, ${from + n - 1}) g`);
+    const sitting = async () => { const s = quizState(62, ["a"]); sit(62, s, "a", 20); await save(62, s, { writer: randomUUID(), version: await latest(62) }); return send("finish", { day: 62 }); };
+    await add(1, 20, false, "2027-02-20");
+    expect((await sitting()).retake[0].why[0]).toMatch(/^20 scored replay trades/);
+    await add(21, 44, true, "2027-02-25");
+    expect((await sitting()).retake[0].why[0]).toMatch(/^88% of the latest 50/);
+    await add(65, 1, true, "2027-02-26");
+    expect(await sitting()).toMatchObject({ recorded: true, retake: [] });
+  });
+
+  it("Tests 4 and 6 don't lock out anyone who stays on demo or decides no-go", () => {
+    for (const day of [118, 181]) expect(examOf(day).signs, `day ${day}`).toEqual([]);
+  });
+
+  it("brings back what each learner wrote", async () => {
+    await upTo(46);
+    on("2027-02-18");
+    await renew();
+    const step = stepsIn(lessonFor(44)!).find((s) => s.id === "d44-entry"), prompt = step?.activity === "journal" ? step.prompts[0]! : "";
+    await fake.db.query("insert into journal_entries (learner_id, day, prompt, body) select id, 44, $1, 'Entry for ' || seat from profiles where seat <> 'c'", [prompt]);
+    const { written } = await send("open", { day: 46 });
+    expect(written["d44-entry"]).toEqual({ a: [{ prompt, body: "Entry for a" }], b: [{ prompt, body: "Entry for b" }], c: [] });
   });
 });

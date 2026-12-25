@@ -94,3 +94,15 @@ input[type=range]{padding:0;border:0;background:none;height:44px;accent-color:va
 div.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 48px}
 @media(max-width:860px){.sim,.desk{grid-template-columns:minmax(0,1fr)}.words{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.words{grid-template-columns:minmax(0,1fr)}.bar-now b{display:block}.clk{font-size:24px}.chart{height:270px}}
+
+/* Tracker */
+.grid{border-collapse:collapse;width:100%;margin:0 0 34px;table-layout:fixed}.grid caption{text-align:left;font:400 24px/1.2 var(--head);padding-bottom:10px}.grid th,.grid td{text-align:left;padding:10px 10px 10px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.grid thead th{border-bottom:3px solid var(--ink)}.grid tbody th{font-weight:600}.grid small{display:block;font-weight:400;font-size:14px}.grid .yes{color:var(--blue);font-weight:700}.grid .miss{color:var(--red);font-weight:700}
+
+/* Later activities */
+.panel{background:#0f1c4d;color:#fff;border-radius:14px;padding:16px;margin:18px 0}.panel p{margin:0}
+.curves{margin:0;max-width:900px}.curves svg{display:block;width:100%;height:auto;touch-action:pan-y}.curves text{fill:#fff;font-size:14px}.curves .b{font-weight:800}.curves .rule{stroke:#26356f}.curves .zero{stroke:#8796d6}.curves .cross{stroke:#fff;stroke-dasharray:3 3}.curves figcaption{font-size:15px;min-height:1.6em;font-variant-numeric:tabular-nums;white-space:pre-wrap}
+.code{background:#17130b;color:#f6f0e0;border-radius:12px;padding:16px;overflow-x:auto;font:15px/1.6 ui-monospace,Consolas,monospace;margin:14px 0 20px;tab-size:2}
+.who.list label{align-items:flex-start;font-weight:400;font-size:17px;padding:8px 0}.who.list input{flex:none;margin-top:2px}
+.wrote{border-left:4px solid var(--yel);padding:2px 0 2px 16px;margin:18px 0}.wrote p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.wide{overflow-x:auto}.mkt .grid th,.mkt .grid td{border-color:#45549a}.q .o [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:560px){.curves text{font-size:20px}}

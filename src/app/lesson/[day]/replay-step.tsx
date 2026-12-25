@@ -12,6 +12,9 @@ import { type Line, type Mark, PriceChart } from "./price-chart";
 import { type Names, type StepProps, Tabs, Text } from "./steps";
 import { usePlay } from "./use-play";
 
+/** A pipette, one more decimal than a pip. Gold is quoted to the cent. */
+const digitsOf = (run: ReplaySpec) => ({ EURUSD: 5, USDJPY: 3, XAUUSD: 2 })[run.chart.symbol];
+export const PAIR = { EURUSD: "EUR/USD", USDJPY: "USD/JPY", XAUUSD: "gold" } as const;
 const usd = (n: number) => formatMoney(Object.is(Math.round(n * 100), -0) ? 0 : n, "USD");
 const pips = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)} pips`;
 export const freshRun = (run: ReplaySpec, attempt = 0): SavedRun => ({ attempt, at: run.warmup - 1, actions: [], vetoes: [] });
@@ -42,7 +45,9 @@ function Desk({ run, seat, team, names, saved, onChange, extra }: DeskProps) {
   const { trader, manager } = rolesFor(run, seat, team, closed.length), needsOk = seat === null;
   const earned = (run.missions ?? []).map((_, i) => graded.missions[i]! || (saved.earned ?? []).includes(i));
 
-  const canMove = !ended && !saved.plan && !finished;
+  // Past the total limit nothing more can be traded, so the run is over.
+  const spent = run.totalPct !== undefined && graded.lowestBalance <= run.balance * (1 - run.totalPct / 100);
+  const canMove = !ended && !saved.plan && !finished && !(spent && !open);
   const step = () => onChange((r) => ({ ...r, at: Math.min(r.at + 1, candles.length - 1) }), 4000);
   const [playing, setPlaying] = usePlay(step, (run.view === "line" ? 450 : 700) / (fast ? 5 : 1), canMove);
   // Scored replays stop when a trade closes, so nobody misses the score.
@@ -73,24 +78,25 @@ function Desk({ run, seat, team, names, saved, onChange, extra }: DeskProps) {
     ...(t.reason === "end" ? [] : [{ at: t.closedAt, side: t.side === "buy" ? "sell" as const : "buy" as const, text: usd(t.net), out: true }]),
   ]);
   const status = saved.plan ? `${names[manager]}, it’s your call.`
+    : spent && !open ? `You reached the ${run.totalPct}% total loss limit. The challenge ends here.`
     : finished ? "All trades done. Move on to see where the money went."
     : ended ? (run.missions ? "This market has closed. Press Start over for a new one." : "The chart has ended. Move on when you’re ready.")
     : said || (run.rules || !last || open ? "" : last.reason === "stop_out"
-      ? `Account empty. At ${last.lots.toFixed(2)} lots each pip was ${usd(pipValue(symbol, last.lots, run.account))}, so size killed it, not direction. Press Start over.`
+      ? `Account empty. At ${last.lots.toFixed(2)} lots each pip was ${usd(pipValue(symbol, last.lots, run.account, { [symbol.id]: last.exit }))}, so size killed it, not direction. Press Start over.`
       : `Closed at ${pips(pipsOf(last, symbol))}, ${usd(last.net)}.`);
 
   return (
     <div className="desk">
       <div>
-        <PriceChart candles={candles} at={at} view={run.view} ask={run.view === "line"} lines={lines} marks={run.rules ? marks : []} label={`Simulated EUR/USD. Sell price ${k.bid.c.toFixed(5)}, buy price ${k.ask.c.toFixed(5)}`} />
+        <PriceChart candles={candles} at={at} view={run.view} ask={run.view === "line"} lines={lines} marks={run.rules ? marks : []} label={`Simulated ${PAIR[run.chart.symbol]}. Sell price ${k.bid.c.toFixed(digitsOf(run))}, buy price ${k.ask.c.toFixed(digitsOf(run))}`} />
         <div className="row">
           <button onClick={() => { setSaid(""); setPlaying(!playing); }} disabled={!canMove}>{playing ? "Pause" : "Play"}</button>
           {run.view === "candles" && <button onClick={step} disabled={!canMove || playing}>Next candle</button>}
           <button aria-pressed={fast} onClick={() => setFast(!fast)}>{fast ? "Slower" : "Faster"}</button>
-          {(run.missions || extra) && <button onClick={() => { setPlaying(false); setSaid(""); onChange((r) => ({ ...freshRun(run, r.attempt + 1), earned: earned.flatMap((x, i) => (x ? [i] : [])) })); }}>Start over</button>}
-          <span className="small">Simulated prices, {run.chart.minutes === 1 ? "one minute a step" : `${run.chart.minutes} minutes a candle`}. Nairobi time.</span>
+          {(run.missions || run.again || extra) && <button onClick={() => { setPlaying(false); setSaid(""); onChange((r) => ({ ...freshRun(run, r.attempt + 1), earned: earned.flatMap((x, i) => (x ? [i] : [])) })); }}>Start over</button>}
+          <span className="small">Simulated {PAIR[run.chart.symbol]} prices, {run.chart.minutes === 1 ? "one minute a step" : `${run.chart.minutes} minutes a candle`}. Nairobi time.</span>
         </div>
-        {run.rules && last && <ScoreCard trade={last} limit={run.rules.riskPct} name={needsOk ? names[last.trader] : null} />}
+        {run.rules && last && <ScoreCard trade={last} limit={run.rules.riskPct} own={run.rules.own} name={needsOk ? names[last.trader] : null} />}
       </div>
       <div className="side">
         <div className="nums">
@@ -98,6 +104,7 @@ function Desk({ run, seat, team, names, saved, onChange, extra }: DeskProps) {
           <div>Open trade<b className={open ? (open.net < 0 ? "down" : "up") : undefined}>{open ? usd(open.net) : "none"}</b></div>
           {run.maxTrades !== null && <div>Trades<b>{closed.length} / {run.maxTrades}</b></div>}
           {run.floor !== undefined && <div>Must stay above<b>{usd(run.floor)}</b>{result.wentBelowFloor && "It went below. Not a pass this time."}</div>}
+          {run.totalPct !== undefined && <div>Limits<b>{run.dailyPct}% / {run.totalPct}%</b>a day, and in all</div>}
           {run.rules && <div>Spread now<b>{((k.ask.c - k.bid.c) / symbol.pipSize).toFixed(1)} pips</b></div>}
         </div>
         {run.missions && <ul className="mis">{run.missions.map((m, i) => <li key={m} className={earned[i] ? "ok" : undefined}>{MISSIONS[m].text}<span className="sr">{earned[i] ? " (done)" : ""}</span></li>)}</ul>}
@@ -111,8 +118,8 @@ function Desk({ run, seat, team, names, saved, onChange, extra }: DeskProps) {
         ) : open ? (
           <Holding key={open.id} trade={open} run={run} onClose={() => act({ type: "close", id: open.id, at })} onModify={(stop, target) => act({ type: "modify", id: open.id, at, stop, target })} />
         ) : order ? (
-          <><p>Your {order.side} {order.order} is waiting at {order.price!.toFixed(5)}.</p><button onClick={() => act({ type: "cancel", id: order.id, at })}>Cancel the order</button></>
-        ) : !finished && !ended && !broke ? (
+          <><p>Your {order.side} {order.order} is waiting at {order.price!.toFixed(digitsOf(run))}.</p><button onClick={() => act({ type: "cancel", id: order.id, at })}>Cancel the order</button></>
+        ) : !finished && !ended && !broke && !spent ? (
           run.stops
             ? <Ticket run={run} bid={k.bid.c} ask={k.ask.c} balance={balance} move={recentMove(run, candles, at)} turn={needsOk ? names[trader] : null} button={needsOk ? `Ask ${names[manager]}` : "Place trade"}
                 onSend={(p) => { setPlaying(false); return needsOk ? ask(p) : place(p); }} />
@@ -151,7 +158,7 @@ function Quick({ run, bid, ask, onSend }: { run: ReplaySpec; bid: number; ask: n
       <label className="field">Size
         <select value={lots} onChange={(e) => setLots(Number(e.target.value))}>{run.sizes!.map((s) => <option key={s} value={s}>{s.toFixed(2)} {s === 1 ? "lot" : "lots"}</option>)}</select>
       </label>
-      <div className="row deal"><button className="go" onClick={() => onSend({ side: "buy", lots })}>Buy {ask.toFixed(5)}</button><button className="go" onClick={() => onSend({ side: "sell", lots })}>Sell {bid.toFixed(5)}</button></div>
+      <div className="row deal"><button className="go" onClick={() => onSend({ side: "buy", lots })}>Buy {ask.toFixed(digitsOf(run))}</button><button className="go" onClick={() => onSend({ side: "sell", lots })}>Sell {bid.toFixed(digitsOf(run))}</button></div>
     </>
   );
 }
@@ -163,26 +170,27 @@ function Ticket({ run, bid, ask, balance, move, turn, button, onSend }: TicketPr
   const symbol = SYMBOLS[run.chart.symbol], { min, step } = lotRules(symbol, run.account);
   const [side, setSide] = useState<Side | null>(null), [lots, setLots] = useState(String(min)), [stop, setStop] = useState(""), [target, setTarget] = useState("");
   const [kind, setKind] = useState<keyof typeof ORDERS>("market"), [wait, setWait] = useState("");
+  const [fits, setFits] = useState<boolean | null>(null), own = run.rules?.own;
   const size = Number(lots), s = side ? direction(side) : 0, entry = kind === "market" ? (side === "sell" ? bid : ask) : Number(wait);
-  const away = (text: string, way: number) => (Number(text) > 0 ? Number((entry + way * s * Number(text) * symbol.pipSize).toFixed(5)) : undefined);
-  const risk = Number(stop) > 0 && size > 0 ? riskOf({ symbol, lots: size, stopDistance: Number(stop) * symbol.pipSize, account: run.account }) : null;
+  const away = (text: string, way: number) => (Number(text) > 0 ? Number((entry + way * s * Number(text) * symbol.pipSize).toFixed(digitsOf(run))) : undefined);
+  const risk = Number(stop) > 0 && size > 0 ? riskOf({ symbol, lots: size, stopDistance: Number(stop) * symbol.pipSize, account: run.account, rates: { [symbol.id]: bid } }) : null;
   const pct = risk === null ? null : (risk / balance) * 100;
   return (
     <form className="ticket" onSubmit={(e) => {
       e.preventDefault();
-      if (!side || !(size > 0) || !(entry > 0)) return;
-      if (onSend({ side, lots: size, stop: away(stop, -1), target: away(target, 1), ...(kind === "market" ? {} : { order: kind, price: entry }) })) { setSide(null); setStop(""); setTarget(""); setWait(""); }
+      if (!side || !(size > 0) || !(entry > 0) || (own && fits === null)) return;
+      if (onSend({ side, lots: size, stop: away(stop, -1), target: away(target, 1), ...(kind === "market" ? {} : { order: kind, price: entry }), ...(own ? { fits: fits! } : {}) })) { setSide(null); setFits(null); setStop(""); setTarget(""); setWait(""); }
     }}>
       {turn && <p><b>{turn} is the trader.</b></p>}
-      {run.rules && move !== null && <p>Over the last {run.rules.lookback} candles price moved <b>{move > 0 ? "up" : move < 0 ? "down" : "nowhere,"} {Math.abs(move)} pips</b>.</p>}
+      {run.rules && !run.rules.own && move !== null && <p>Over the last {run.rules.lookback} candles price moved <b>{move > 0 ? "up" : move < 0 ? "down" : "nowhere,"} {Math.abs(move)} pips</b>.</p>}
       <div className="seg" role="group" aria-label="Your trade">
-        <button type="button" aria-pressed={side === "buy"} onClick={() => setSide("buy")}>Buy {ask.toFixed(5)}</button>
-        <button type="button" aria-pressed={side === "sell"} onClick={() => setSide("sell")}>Sell {bid.toFixed(5)}</button>
+        <button type="button" aria-pressed={side === "buy"} onClick={() => setSide("buy")}>Buy {ask.toFixed(digitsOf(run))}</button>
+        <button type="button" aria-pressed={side === "sell"} onClick={() => setSide("sell")}>Sell {bid.toFixed(digitsOf(run))}</button>
       </div>
       {run.waiting && (
         <>
           <label className="field">When<select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>{Object.entries(ORDERS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
-          {kind !== "market" && <label className="field">At this price<input inputMode="decimal" value={wait} placeholder={bid.toFixed(5)} onChange={(e) => setWait(e.target.value)} /></label>}
+          {kind !== "market" && <label className="field">At this price<input inputMode="decimal" value={wait} placeholder={bid.toFixed(digitsOf(run))} onChange={(e) => setWait(e.target.value)} /></label>}
         </>
       )}
       <div className="three">
@@ -191,7 +199,8 @@ function Ticket({ run, bid, ask, balance, move, turn, button, onSend }: TicketPr
         <label className="field">Target, pips<input type="number" min="0" step="0.1" value={target} onChange={(e) => setTarget(e.target.value)} /></label>
       </div>
       <p>{risk === null ? "No stop yet, so there’s no limit on what this trade could lose." : <>If the stop is hit you lose <b>{usd(risk)}</b>, which is <b>{pct!.toFixed(2)}%</b> of the balance.{run.rules && ` The limit is ${run.rules.riskPct}%, or ${usd((balance * run.rules.riskPct) / 100)}.`}</>}</p>
-      <button className="go" disabled={!side || !(size > 0)}>{button}</button>
+      {own && <div className="field"><span>Does it fit your rulebook, word for word?</span><div className="seg" role="group" aria-label="Does it fit your rulebook?"><button type="button" aria-pressed={fits === true} onClick={() => setFits(true)}>Yes</button><button type="button" aria-pressed={fits === false} onClick={() => setFits(false)}>No</button></div></div>}
+      <button className="go" disabled={!side || !(size > 0) || (own && fits === null)}>{button}</button>
     </form>
   );
 }
@@ -200,7 +209,7 @@ type JudgeProps = { plan: Plan; run: ReplaySpec; balance: number; price: number;
 function Judge({ plan, run, balance, price, trader, manager, onYes, onNo }: JudgeProps) {
   const [why, setWhy] = useState("");
   const symbol = SYMBOLS[run.chart.symbol], stopPips = plan.stop === undefined ? null : Math.abs(price - plan.stop) / symbol.pipSize;
-  const pct = plan.stop === undefined ? null : (riskOf({ symbol, lots: plan.lots, stopDistance: Math.abs(price - plan.stop), account: run.account }) / balance) * 100;
+  const pct = plan.stop === undefined ? null : (riskOf({ symbol, lots: plan.lots, stopDistance: Math.abs(price - plan.stop), account: run.account, rates: { [symbol.id]: price } }) / balance) * 100;
   return (
     <div className="ticket">
       <p><b>{trader} wants to {plan.side} {plan.lots} lots.</b> {stopPips === null ? "There’s no stop." : `The stop is ${stopPips.toFixed(1)} pips away, so it risks ${pct!.toFixed(2)}% of the balance.`} {plan.target === undefined ? "There’s no target." : `The target is ${(Math.abs(plan.target - price) / symbol.pipSize).toFixed(1)} pips away.`}</p>
@@ -213,7 +222,7 @@ function Judge({ plan, run, balance, price, trader, manager, onYes, onNo }: Judg
 
 type HoldingProps = { trade: { side: Side; lots: number; stop: number | null; target: number | null; swap: number }; run: ReplaySpec; onClose: () => void; onModify: (stop?: number, target?: number) => boolean };
 function Holding({ trade, run, onClose, onModify }: HoldingProps) {
-  const [stop, setStop] = useState(trade.stop?.toFixed(5) ?? ""), [target, setTarget] = useState(trade.target?.toFixed(5) ?? "");
+  const [stop, setStop] = useState(trade.stop?.toFixed(digitsOf(run)) ?? ""), [target, setTarget] = useState(trade.target?.toFixed(digitsOf(run)) ?? "");
   return (
     <>
       <p>You {trade.side === "buy" ? "bought" : "sold"} {trade.lots.toFixed(2)} {trade.lots === 1 ? "lot" : "lots"}.{trade.swap !== 0 && ` Swap so far: ${usd(trade.swap)}.`}</p>
@@ -237,12 +246,12 @@ const CHECKS = { setup: "Followed the practice rule", risk: "Kept the risk insid
 const REASONS = { stop: "Your stop closed it.", target: "Your target closed it.", manual: "You closed it.", stop_out: "The broker closed it. There wasn’t enough money left to hold it.", end: "The chart ended." };
 
 /** The score comes first, then the money. Wins and losses are shown the same way. */
-export function ScoreCard({ trade: t, limit, name }: { trade: GradedTrade; limit: number; name: string | null }) {
+export function ScoreCard({ trade: t, limit, name, own }: { trade: GradedTrade; limit: number; name: string | null; own?: boolean }) {
   const { score, checks } = t.graded!;
   return (
     <div className="scored" role="status">
       <p>{name ? `${name}’s last trade` : "Your last trade"}<b className="big">{score}<small> / 100</small></b></p>
-      <ul className="mis">{(Object.keys(CHECKS) as (keyof typeof CHECKS)[]).map((c) => <li key={c} className={checks[c] ? "ok" : "miss"}>{CHECKS[c]}<span className="sr">{checks[c] ? " (yes)" : " (no)"}</span></li>)}</ul>
+      <ul className="mis">{(Object.keys(CHECKS) as (keyof typeof CHECKS)[]).map((c) => <li key={c} className={checks[c] ? "ok" : "miss"}>{c === "setup" && own ? "Fits your rulebook, by your own answer" : CHECKS[c]}<span className="sr">{checks[c] ? " (yes)" : " (no)"}</span></li>)}</ul>
       <p>{REASONS[t.reason]}{t.gapped && " Price jumped past it, so you got the next price instead."}{t.unclear && " The stop and target were both inside one candle, so we count the stop."} Result: <b>{usd(t.net)}</b></p>
       <p className="small">The same trade at the same risk: {sameRiskElsewhere(t).map((x) => `${usd(x.money)} on $${x.balance.toLocaleString("en-US")}`).join(", ")}.</p>
       {t.net > 0 && !checks.risk && <p>{t.riskPct === null

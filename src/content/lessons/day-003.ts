@@ -19,7 +19,7 @@ export const day003: Lesson = {
       ],
     },
     {
-      type: "recall", title: "Yesterday, without notes", minutes: 10, steps: [
+      type: "recall", title: "Last time, without notes", minutes: 10, steps: [
         {
           id: "d3-recall", activity: "quiz", missed: true, intro: "One tab each. Questions you missed on earlier days are in here too.",
           questions: [
@@ -46,7 +46,7 @@ export const day003: Lesson = {
       type: "ai_practice", title: "Spread into money", minutes: 10, steps: [
         { id: "d3-drill-spread", activity: "drill", kinds: ["spread_cost"], goal: 8, intro: "Money per pip, times the spread. You pay it once for the whole trade." },
         {
-          id: "d3-live", activity: "explain", title: "Check the real thing", text: [
+          id: "d3-live", activity: "explain", todo: true, title: "Check the real thing", text: [
             "Open MT5 on your demo account and look at EURUSD. Write down both prices now, and again at the end of this session. Is the spread wider or tighter than our made-up day says?",
           ],
         },
@@ -107,7 +107,7 @@ export const day003: Lesson = {
           id: "d3-replay", activity: "replay", title: "Now trade with every cost switched on",
           intro: [
             "Five trades each, on your own chart. The spread changes by the hour, commission is $7 a lot, and holding past 1 am costs swap.",
-            "Same rules as yesterday: risk 0.5% or less, set a stop first, let the stop or target close it, and trade the way price moved over the last 20 candles. Then see how much of your result was costs.",
+            "Same rules as last time: risk 0.5% or less, set a stop first, let the stop or target close it, and trade the way price moved over the last 20 candles. Then see how much of your result was costs.",
           ],
           run: {
             chart: { symbol: "EURUSD", seed: 304, count: 700, minutes: 15, start: "2026-11-03T05:00:00Z", price: 1.1, volPips: 4.5, spreadPips: SPREAD_BY_HOUR },

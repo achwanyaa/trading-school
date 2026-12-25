@@ -20,7 +20,7 @@ export const day001: Lesson = {
     {
       type: "recall", title: "Before you start", minutes: 10, steps: [
         {
-          id: "d1-how", activity: "explain", title: "How these two hours work", text: [
+          id: "d1-how", activity: "explain", todo: true, title: "How these two hours work", text: [
             "Every day is a list of timed parts. The clock at the top shows how long is left in this one. Pause it whenever you like. Your place is saved, so closing the laptop loses nothing.",
             "Do it together on one laptop. Some parts have a tab for each of you, so your answers and scores go to the right profile.",
           ],
@@ -119,10 +119,10 @@ export const day001: Lesson = {
           },
         },
         {
-          id: "d1-demo", activity: "explain", title: "Time left? Do it on a demo account", text: [
-            "Open EURUSD in MT5 on a demo account and write down both prices. What’s the spread in pips?",
-            "Buy 0.01 lots. Before you look, say what the profit line will show. It should be slightly negative.",
-            "Wait until price moves 5 pips either way, say the dollar amount out loud, then close. Do it again with a sell.",
+          id: "d1-demo", activity: "explain", todo: true, title: "Time left? Do it on a demo account", text: [
+            "The market is shut today for New Year, so MT5 shows the last prices from before it closed. Open EURUSD on a demo account and write down both. What’s the spread in pips?",
+            "Find the New Order window and set the size to 0.01 lots. Don’t send it yet. Say what the profit line would show the moment it opened. It should be slightly negative.",
+            "The market opens again on Monday 4 January. That’s when you’ll place your first demo trade.",
           ],
         },
       ],

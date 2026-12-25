@@ -1,0 +1,15 @@
+import { checklist, explain, lesson, q, todo, write } from "./build";
+
+export const day152 = lesson(152, {
+  open: ["Chaos day", explain("rules", "Both of you must recover", ["Each person secretly breaks another’s demo setup in up to three ways. You pass only if everyone’s bots are safe and running again, and everyone can explain what happened.", "Safety stop: anyone may say “pause” at any time, and everything stops."])],
+  recall: [
+    q("The bot traded and nobody can say why. You…", ["wait for it to happen again", "switch it off"], 1, "That’s in your rules."),
+    q("What’s the first line of the recovery page?", ["Find the bug", "Make it safe"], 1, "See what’s open."),
+    q("After an order with no answer the bot must…", ["look at the account", "send it again"], 0, "It may be in already."),
+    q("Live fills are always 1 pip worse than the test. That’s…", ["luck", "a leak"], 1, "Luck comes and goes. This stays."),
+  ],
+  challenge: ["Break and recover", todo("plan", "Round 1: plan your villainy (10 minutes)", ["Choose up to three from the list, or invent something as harmless: network off, wrong magic number, hours shifted by three, an old version loaded, maximum spread 0, a trade opened by hand with the bot’s number, the alerts switched off, a damaged settings file.", "Not allowed: real accounts, passwords, deleting anything, touching the backups.", "Write it down and seal it."]), checklist("before", "Before anything is touched", "All of you, together.", ["Only demo accounts are signed in on these machines", "Tonight’s work is on copies, or the two-week run’s logs have been saved first", "Fresh backup made", "Kill switch works", "Everyone knows the word “pause”"]), todo("go", "Round 2: go (40 minutes)", ["The villains do their work at the same time. Then everyone swaps back.", "Use only your recovery page, notes and logs. The AI may explain things, but it can’t fix them for you.", "When you think it’s done, prove it: heartbeat, one correct trade or a correct refusal, all limits on."]), write("report", "Incident report", "Short and without blame. This is how professionals do it.", ["What broke, in order of when I noticed", "How I knew", "What I did, and in what order", "What I missed until I was told", "What would have caught it sooner"])],
+  reveal: ["Open the envelopes", todo("open-env", "Compare", ["Did you find all of them? Which one could have cost real money?", "Did your kill switch really work, or did you never try it?", "Put everything back. The runs carry on as before. Write a line in the log saying it was chaos day."]), explain("next", "Tomorrow, Test 5", ["Any trade, picked by your partner, from the log. Read your logs tonight."])],
+  journal: ["What did you learn about yourself under pressure?"],
+  tutor: ["everything in stage 5: recovering a broken EA setup calmly, making it safe first, proving it’s fixed, and writing a report without blame.", "What did you check first?", "Which fault nearly fooled you?", "How do you prove it’s really fixed?"],
+});

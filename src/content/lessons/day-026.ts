@@ -1,0 +1,15 @@
+import { checklist, explain, lesson, q, replay, results } from "./build";
+
+export const day026 = lesson(26, {
+  open: ["Everyone passes, or nobody does", explain("rules", "How a boss fight works", ["Each of you explains one trade from open to close, using today’s checklist. The others tick off what they hear. Then each of you places every order type without help.", "If one of you fails, all of you go again. So help each other during practice, not during the test."])],
+  recall: [
+    q("What makes a setup testable?", ["Exact conditions that anyone can check", "A good name", "An expert who uses it"], 0, "If two people can disagree, you can’t test it."),
+    q("A fresh level is one that…", ["was drawn today", "price hasn’t come back to yet", "sits on a round number"], 1, "Once price returns, it matters less."),
+    q("You buy gold with 0.03 lots and a $4 stop. What’s at risk?", ["$1.20", "$12", "$120"], 1, "0.03 lots is 3 ounces, and 3 × $4 is $12."),
+    q("Which one never triggers at a worse price than you set?", ["Stop order", "Limit order", "Stop loss"], 1, "A limit gives your price or better."),
+  ],
+  challenge: ["Boss fight 1", checklist("explain", "Part 1: explain one trade", ["Each person gets four minutes and a chart. The others listen for these ten things. Tick one only when everyone has said it.", "No notes."], ["Which way the big timeframe is going, and how you know", "Where the level is, and why there", "What the spread is, and what it costs in dollars", "Which order type, and why not the other two", "Where the stop goes, and what would prove you wrong", "How many dollars that stop would lose", "How the size was worked out from those two numbers", "Where the target is", "What swap would do if you held it overnight", "What you’d do if price gapped past your stop"]), checklist("orders", "Part 2: place them all", ["Each person, alone, on a demo account with 0.01 lots. The others watch in silence."], ["Everyone placed a market order with a stop and target", "Everyone placed a buy limit and a sell limit", "Everyone placed a buy stop and a sell stop", "Everyone changed a stop on an open trade", "Everyone closed and deleted everything they opened"]), replay("final", "Part 3: five clean trades each", ["Same chart for everyone. To pass, at least four of your five trades need a score of 85 or more. Profit doesn’t matter."], { seed: 2626, trades: 5, same: true, again: true })],
+  reveal: ["Did everyone pass?", results("results", "final", ["Look at the scores first. If anyone is short, talk about which check went wrong, then press Start over and go again on a new chart.", "When all of you have passed, you’re ready for tomorrow. Everyone needs 20 demo trades before Test 1. Count yours tonight."])],
+  journal: ["Which of the ten things was hardest to explain?"],
+  tutor: ["everything in stage 1: reading a chart, choosing an order, sizing from the stop, costs, swap and gaps, said out loud from open to close.", "Talk through one trade from open to close.", "How do you get from a stop to a size?", "What are you most likely to forget under pressure?"],
+});

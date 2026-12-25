@@ -20,7 +20,7 @@ const ELSEWHERE = "This lesson is being led from another screen.";
  */
 export function useLesson(lesson: Lesson) {
   const [live, setLive] = useState<Live | null>(null);
-  const [extra, setExtra] = useState<{ missed: Each<Question[]>; finished: Seat[] }>({ missed: {}, finished: [] });
+  const [extra, setExtra] = useState<{ missed: Each<Question[]>; finished: Seat[]; owed: Each<number[]>; written: OpenedLesson["written"] }>({ missed: {}, finished: [], owed: {}, written: {} });
   const [status, setStatus] = useState<Status>("saved");
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);
@@ -101,7 +101,7 @@ export function useLesson(lesson: Lesson) {
     postJson<OpenedLesson>("/api/lesson/open", { day }).then((o) => {
       if (gone) return;
       io.current.tick = Date.now();
-      setExtra({ missed: o.missed, finished: o.finished });
+      setExtra({ missed: o.missed, finished: o.finished, owed: o.owed, written: o.written });
       if (o.saved) {
         show(o.saved, o.now);
         follow(ledElsewhere(o.saved, before ? [before] : [], o.now));
@@ -189,6 +189,10 @@ export function useLesson(lesson: Lesson) {
     toggleClock: () => change((l) => ({ ...l, clock: l.clock.since === null ? start(l.clock, Date.now()) : pause(l.clock, Date.now()) })),
     begin: (here: Seat[]) => change(() => ({ beat: 0, state: emptyState(here), clock: { leftMs: minutes(0), since: Date.now() } })),
     next: () => change((l) => (l.beat + 1 < lesson.beats.length ? { ...l, beat: l.beat + 1, clock: { leftMs: minutes(l.beat + 1), since: Date.now() } } : l)),
-    close: () => change((l) => ({ ...l, clock: pause(l.clock, Date.now()), state: { ...l.state, done: true } })),
+    /** `passed` is everyone whose day was recorded. */
+    close: (passed: Seat[]) => {
+      setExtra((x) => ({ ...x, finished: [...new Set([...x.finished, ...passed])] }));
+      change((l) => ({ ...l, clock: pause(l.clock, Date.now()), state: { ...l.state, done: true } }));
+    },
   };
 }

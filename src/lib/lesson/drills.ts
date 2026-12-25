@@ -1,16 +1,17 @@
 // Endless practice questions. The app works out every answer; the learner has to spot the sensible one.
 import { formatMoney } from "../engine/money";
 import { rng } from "../market/simulate";
+import { LATER } from "./drills-later";
 
 export type DrillQuestion = { q: string; options: string[]; answer: number; why: string };
-type Pick = <T>(list: readonly T[]) => T;
-type Made = { q: string; right: string; wrong: string[]; why: string; keepOrder?: boolean };
+export type Pick = <T>(list: readonly T[]) => T;
+export type Made = { q: string; right: string; wrong: string[]; why: string; keepOrder?: boolean };
 
 const usd = (n: number) => formatMoney(n, "USD");
 const lotsText = (n: number) => n.toFixed(2);
 const LOTS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1] as const;
 
-const KINDS = {
+const FIRST = {
   direction: (pick) => {
     const side = pick(["buy", "sell"] as const), pair = pick(["EUR/USD", "GBP/USD", "USD/JPY", "USD/KES"]), up = pick([true, false]);
     const win = (side === "buy") === up, first = pair.slice(0, 3);
@@ -98,6 +99,7 @@ const KINDS = {
   },
 } satisfies Record<string, (pick: Pick) => Made>;
 
+const KINDS = { ...FIRST, ...LATER };
 export type DrillKind = keyof typeof KINDS;
 export const DRILL_KINDS = Object.keys(KINDS) as DrillKind[];
 
@@ -107,7 +109,8 @@ export function drillQuestion(kinds: readonly DrillKind[], seed: number, n: numb
   random();
   const pick: Pick = (list) => list[Math.floor(random() * list.length)]!;
   const made: Made = KINDS[kinds[n % kinds.length]!](pick);
-  const options = [made.right, ...made.wrong];
+  // Two wrong answers can come out the same, so repeats are dropped.
+  const options = [...new Set([made.right, ...made.wrong])];
   if (made.keepOrder) options.sort().reverse();
   else for (let i = options.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

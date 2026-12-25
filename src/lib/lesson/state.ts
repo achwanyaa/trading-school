@@ -11,12 +11,12 @@ const price = z.number().positive().max(1e7).optional();
 const at = count;
 
 const action = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("open"), id, at, side: z.enum(["buy", "sell"]), lots: z.number().positive().max(1000), order: z.enum(["market", "limit", "stop"]).optional(), price, stop: price, target: price }),
+  z.object({ type: z.literal("open"), id, at, side: z.enum(["buy", "sell"]), lots: z.number().positive().max(1000), order: z.enum(["market", "limit", "stop"]).optional(), price, stop: price, target: price, fits: z.boolean().optional() }),
   z.object({ type: z.literal("modify"), id, at, stop: price, target: price }),
   z.object({ type: z.literal("close"), id, at }),
   z.object({ type: z.literal("cancel"), id, at }),
 ]);
-const plan = z.object({ side: z.enum(["buy", "sell"]), lots: z.number().positive().max(1000), order: z.enum(["market", "limit", "stop"]).optional(), price, stop: price, target: price });
+const plan = z.object({ side: z.enum(["buy", "sell"]), lots: z.number().positive().max(1000), order: z.enum(["market", "limit", "stop"]).optional(), price, stop: price, target: price, fits: z.boolean().optional() });
 const run = z.object({
   /** A fresh market after "Start over". Scored replays are always attempt 0. */
   attempt: count,
@@ -41,6 +41,11 @@ export const lessonState = z.object({
   hunts: z.record(id, each(z.object({ peeks: z.array(pick).max(24), lock: pick.nullable() }))),
   chats: z.record(id, z.record(z.string().max(3), z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) })).max(60))),
   journal: z.record(id, each(z.array(z.string().max(2000)).max(6))),
+  // Added after the first lessons, so an older save may not have them.
+  labs: z.record(id, z.record(id, z.number())).default({}),
+  ticks: z.record(id, z.array(count).max(30)).default({}),
+  levels: z.record(id, each(z.object({ marks: z.array(z.number()).max(6), locked: z.boolean() }))).default({}),
+  exams: z.record(id, each(z.object({ seed: count, answers: z.record(id, pick), handed: z.boolean(), signed: z.array(count).max(8).default([]) }))).default({}),
 });
 
 export type LessonState = z.infer<typeof lessonState>;
@@ -48,7 +53,7 @@ export type SavedRun = z.infer<typeof run>;
 export type Plan = z.infer<typeof plan>;
 export type Each<T> = Partial<Record<Seat, T>>;
 
-export const emptyState = (here: Seat[]): LessonState => ({ here, picks: {}, quiz: {}, drills: {}, runs: {}, hunts: {}, chats: {}, journal: {} });
+export const emptyState = (here: Seat[]): LessonState => ({ here, picks: {}, quiz: {}, drills: {}, runs: {}, hunts: {}, chats: {}, journal: {}, labs: {}, ticks: {}, levels: {}, exams: {} });
 
 /** The learner a replay belongs to, or null when it is shared. Someone on their own trades alone. */
 export const runSeats = (who: "each" | "team", here: Seat[]): (Seat | null)[] => (who === "team" && here.length > 1 ? [null] : here);

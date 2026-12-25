@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DAYS, START } from "@/content/curriculum";
+import { DATES, DAYS } from "@/content/curriculum";
 import { LESSON_DAYS, lessonFor } from "@/content/lessons";
 import { PROVIDERS } from "@/lib/ai/providers";
 import { courseDay } from "@/lib/progress";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Teach it back" };
 export default async function Page() {
   await requireSignIn();
   const { active } = await aiSettings().view();
-  const today = courseDay(new Date(), START);
+  const today = courseDay(new Date(), DATES);
   // The newest lesson that has opened. Before the course starts, the first one.
   const day = LESSON_DAYS.filter((d) => d <= today).at(-1) ?? LESSON_DAYS[0]!;
   return (

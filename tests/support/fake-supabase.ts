@@ -83,10 +83,12 @@ export async function fakeSupabase(port = 0) {
     if (!role) throw new Fail(401, "bad_key");
     const args: unknown[] = [], arg = (v: unknown) => `$${args.push(v)}`;
     const cols = (query.get("select") ?? "").split(",").filter(Boolean).map(word).join(",");
-    const where = [...query].filter(([k]) => !["select", "on_conflict", "columns"].includes(k)).map(([k, v]) => {
+    const where = [...query].filter(([k]) => !["select", "on_conflict", "columns", "order"].includes(k)).map(([k, v]) => {
+      if (/^in\.\([\d,]+\)$/.test(v)) return `${word(k)} in ${v.slice(3)}`;
       if (!v.startsWith("eq.")) throw new Fail(400, "stand_in", `Not supported here: ${v}`);
       return `${word(k)} = ${arg(v.slice(3))}`;
     });
+    const [sort, way] = (query.get("order") ?? "").split("."), order = sort ? ` order by ${word(sort)} ${way === "desc" ? "desc" : "asc"}` : "";
     const only = where.length ? ` where ${where.join(" and ")}` : "", back = cols ? ` returning ${cols}` : "", rows = body ? [body].flat() : [], names = Object.keys(rows[0] ?? {}).map(word);
     // Database functions, such as save_lesson. Named arguments, sent as text and turned into each argument's own type.
     if (table.startsWith("rpc/")) {
@@ -102,7 +104,7 @@ export async function fakeSupabase(port = 0) {
       });
       return run(`select * from public.${fn}(${list.join(", ")})`);
     }
-    let sql = `select ${cols || "*"} from public.${word(table)}${only}`;
+    let sql = `select ${cols || "*"} from public.${word(table)}${only}${order}`;
     if (req.method === "PATCH") sql = `update public.${word(table)} set ${names.map((n) => `${n} = ${arg(body[n])}`).join(", ")}${only}${back}`;
     if (req.method === "POST") {
       const merge = String(req.headers.prefer).includes("merge-duplicates") ? ` on conflict (${word(query.get("on_conflict") ?? "name")}) do update set ${names.map((n) => `${n} = excluded.${n}`).join(", ")}` : "";

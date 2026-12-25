@@ -9,14 +9,17 @@ export type Mark = { at: number; side: "buy" | "sell"; text: string; out?: boole
 const COLORS = { entry: "#ffffff", stop: "#ff9a9a", target: "#ffcb1f", waiting: "#b9c8ff" };
 export const UP = "#ffcb1f", DOWN = "#8fa9ff";
 
-type Props = { candles: Candle[]; at: number; view: "line" | "candles"; ask?: boolean; lines?: Line[]; marks?: Mark[]; label: string; /** Leaves room for the whole chart from the start, instead of scrolling along. */ whole?: boolean };
+type Props = { candles: Candle[]; at: number; view: "line" | "candles"; ask?: boolean; lines?: Line[]; marks?: Mark[]; label: string; hideTime?: boolean; /** Leaves room for the whole chart from the start, instead of scrolling along. */ whole?: boolean };
 type Parts = { chart: IChartApi; bid: ISeriesApi<"Line"> | ISeriesApi<"Candlestick">; ask: ISeriesApi<"Line"> | null; marks: ISeriesMarkersPluginApi<Time>; lines: IPriceLine[]; prices: number[]; shown: number };
 
 /** The chart draws UTC, so times are moved to Nairobi first. */
 const timeOf = (k: Candle) => (k.time / 1000 + DAY_OFFSET_HOURS * 3600) as UTCTimestamp;
 
-export function PriceChart({ candles, at, view, ask = false, lines = [], marks = [], label, whole = false }: Props) {
+export function PriceChart({ candles, at, view, ask = false, lines = [], marks = [], label, whole = false, hideTime = false }: Props) {
   const box = useRef<HTMLDivElement>(null), parts = useRef<Parts | null>(null);
+
+  // Yen and gold are quoted to fewer decimals.
+  const digits = candles[0]!.bid.o > 1000 ? 2 : candles[0]!.bid.o > 20 ? 3 : 5;
 
   useEffect(() => {
     const chart = createChart(box.current!, {
@@ -25,12 +28,12 @@ export function PriceChart({ candles, at, view, ask = false, lines = [], marks =
       layout: { background: { type: ColorType.Solid, color: "#0f1c4d" }, textColor: "#fff", fontSize: 13, attributionLogo: true },
       grid: { vertLines: { visible: false }, horzLines: { color: "#26356f" } },
       rightPriceScale: { borderColor: "#45549a" },
-      timeScale: { borderColor: "#45549a", timeVisible: true, secondsVisible: false, rightOffset: 6, shiftVisibleRangeOnNewBar: !whole },
+      timeScale: { borderColor: "#45549a", timeVisible: true, visible: !hideTime, secondsVisible: false, rightOffset: 6, shiftVisibleRangeOnNewBar: !whole },
       crosshair: { mode: CrosshairMode.Normal },
       handleScroll: { mouseWheel: false, vertTouchDrag: false },
       handleScale: { mouseWheel: false },
     });
-    const priceFormat = { type: "price" as const, precision: 5, minMove: 0.00001 };
+    const priceFormat = { type: "price" as const, precision: digits, minMove: 10 ** -digits };
     const top = ask ? chart.addSeries(LineSeries, { color: DOWN, lineWidth: 1, priceFormat, lastValueVisible: true, priceLineVisible: false, title: "Buy" }) : null;
     const bid = view === "line"
       ? chart.addSeries(LineSeries, { color: UP, lineWidth: 3, priceFormat, priceLineVisible: false, title: ask ? "Sell" : "" })
@@ -43,7 +46,7 @@ export function PriceChart({ candles, at, view, ask = false, lines = [], marks =
       return { ...seen, priceRange: { minValue: Math.min(seen.priceRange.minValue, ...prices), maxValue: Math.max(seen.priceRange.maxValue, ...prices) } };
     } });
     return () => { chart.remove(); parts.current = null; };
-  }, [view, ask, candles, whole]);
+  }, [view, ask, candles, whole, hideTime, digits]);
 
   useEffect(() => {
     const p = parts.current;

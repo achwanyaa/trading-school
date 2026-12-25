@@ -62,6 +62,39 @@ describe("drills", () => {
       const nights = (held.includes("Monday") ? 1 : 0) + (held.includes("Tuesday") ? 1 : 0) + (held.includes("Wednesday") ? 3 : 0);
       return (o) => Math.abs(money(o) - rate * lots * nights) < 1e-6;
     },
+    yen_pip: (q) => { const [rate, lots] = nums(q) as [number, number]; return (o) => Math.abs(money(o) - (lots * 100_000 * 0.01) / rate) < 0.0051; },
+    gold_move: (q) => { const [lots, move] = nums(q) as [number, number]; return (o) => Math.abs(money(o) - lots * 100 * move) < 0.0051; },
+    to_dollars: (q) => { const [amount, rate] = nums(q) as [number, number]; return (o) => Math.abs(money(o) - amount / rate) < 0.0051; },
+    // Worse than now needs a stop order, better than now a limit.
+    order_type: (q) => { const [now, want] = nums(q) as [number, number], buy = q.includes("want to buy"), worse = buy ? want > now : want < now; return (o) => o === `${buy ? "Buy" : "Sell"} ${worse ? "stop" : "limit"}`; },
+    stop_side: (q) => { const [entry, pips] = nums(q) as [number, number], gain = q.includes("take profit") === q.includes("bought") ? 1 : -1; return (o) => Math.abs(nums(o)[0]! - (entry + gain * pips * 0.0001)) < 1e-6; },
+    session_time: (q) => { const [t] = nums(q) as [number], hour = q.includes("am") || q.includes("noon") ? t : t + 12, london = hour >= 11 && hour < 20, ny = hour >= 16; return (o) => o === (london && ny ? "London and New York" : london ? "London" : ny ? "New York only" : "Asia only"); },
+    candle_read: (q) => {
+      const [o1, h, l, c] = nums(q) as [number, number, number, number], body = Math.round((c - o1) * 1e4), up = Math.round((h - Math.max(o1, c)) * 1e4), down = Math.round((Math.min(o1, c) - l) * 1e4);
+      const says = Math.abs(body) > 5 ? (body > 0 ? "Buyers won it" : "Sellers won it") : up === down ? "Neither side won" : up > down ? "Buyers tried and were pushed back" : "Sellers tried and were pushed back";
+      return (o) => o === says;
+    },
+    // The biggest size that stays inside the limit: this one fits, and one more step doesn't.
+    lot_size: (q) => { const [balance, risk, stop] = nums(q) as [number, number, number], most = (balance * risk) / 100; return (o) => nums(o)[0]! * stop * 10 <= most + 1e-6 && (nums(o)[0]! + 0.01) * stop * 10 > most + 1e-6; },
+    recover: (q) => { const [loss] = nums(q) as [number]; return (o) => Math.abs((100 - loss) * (1 + nums(o)[0]! / 100) - 100) < 0.06; },
+    r_multiple: (q) => { const [risk] = nums(q) as [number], end = money(q.split("ended at")[1]!); return (o) => Math.abs(money(o) - end / risk) < 0.0051; },
+    expectancy: (q) => { const [win, reward] = nums(q) as [number, number], per100 = win * reward - (100 - win); return (o) => Math.abs(money(o) - per100 / 100) < 0.0051; },
+    breakeven: (q) => { const [reward] = nums(q) as [number]; return (o) => Math.abs(nums(o)[0]! * reward - (100 - nums(o)[0]!)) < 0.3; },
+    cost_in_r: (q) => { const [cost, stop] = nums(q) as [number, number]; return (o) => Math.abs(nums(o)[0]! * stop - cost) < 0.03; },
+    profit_factor: (q) => { const [won, lost] = nums(q) as [number, number]; return (o) => Math.abs(nums(o)[0]! * lost - won) < 5; },
+    prop_room: (q) => { const [size, limit, , down] = nums(q) as [number, number, number, number]; return (o) => Math.abs(money(o) + (size * down) / 100 - (size * limit) / 100) < 0.01; },
+    surprise: (q) => { const [expected, got] = nums(q) as [number, number]; return (o) => o === (got > expected ? "Usually up" : got < expected ? "Usually down" : "Little reaction"); },
+    carry_side: (q) => { const [a, b] = nums(q) as [number, number]; return (o) => o === (a > b ? "Buying it" : "Selling it"); },
+    dollar_moves: (q) => { const first = /does USD/.test(q), up = q.includes("stronger"); return (o) => o === (first === up ? "Goes up" : "Goes down"); },
+    net_exposure: (q) => {
+      const net = [...q.matchAll(/(Buy|Sell) (\w{3})\/\w{3}/g)].reduce((n, m) => n + ((m[1] === "Buy") === (m[2] === "USD") ? 1 : -1), 0);
+      return (o) => nums(o)[0] === Math.abs(net) && o.includes("rising") === net > 0;
+    },
+    luck_line: (q) => { const [n, , total] = nums(q) as [number, number, number]; return (o) => o.startsWith("Yes") === total * total > 4 * n; },
+    kelly_sum: (q) => { const [win, pays] = nums(q) as [number, number]; return (o) => Math.abs(nums(o)[0]! - (win * (pays + 1) - 100) / pays) < 0.06; },
+    vol_lots: (q) => { const [lots, was, now] = nums(q) as [number, number, number]; return (o) => Math.abs(nums(o)[0]! * now - lots * was) < 0.01; },
+    joined: (q) => { const [n] = nums(q) as [number]; return (o) => (q.includes("no link") ? nums(o)[0]! ** 2 === n : nums(o)[0] === n); },
+    need_win: (q) => { const [size, cost] = nums(q) as [number, number]; return (o) => { const w = nums(o)[0]! / 100; return Math.abs(w * size - (1 - w) * size - cost) < 0.02; }; },
   };
   it.each(DRILL_KINDS)("%s: 300 questions, one right answer each, and it's the marked one", (kind) => {
     const places = new Set<number>();

@@ -1,0 +1,21 @@
+import { explain, lesson, OWN_RULES, q, quiz, replay, results, todo } from "./build";
+
+export const day025 = lesson(25, {
+  open: ["Teacher for a day", explain("open", "Swap seats", ["Today the person with the most trading experience teaches a setup they really use. Everyone else decides whether they explained it well enough to trade.", "A setup is a picture you can recognise, plus the exact things that must be true before you act."])],
+  recall: [
+    q("What does ATR measure?", ["Direction", "How far a candle usually travels", "How many people are trading"], 1, "It’s the average true range."),
+    q("RSI is 75 in a strong uptrend. What must happen next?", ["A fall", "Nothing in particular", "A bigger rise"], 1, "It only describes the last 14 candles."),
+    q("Why does a moving average lag?", ["The broker is slow", "It’s made of old prices", "It uses the ask price"], 1, "Averages always look backwards."),
+  ],
+  learn: [
+    ["Body-based levels", explain("msnr", "Malaysian support and resistance", ["Malaysian support and resistance, or MSNR, draws levels from where candles close and open, not from the ends of their wicks. The idea is that a close shows where people agreed, and a wick shows where they didn’t.", "A level that price hasn’t come back to yet is called fresh. Once it’s been touched, it’s used up and matters less."], { art: { points: [0, 16, 6, 24, 15, 30], seed: 251, perLeg: 9, lines: [{ at: 15, name: "Body level", look: "target" }], caption: "Price returns to the area where candles closed and turned." }, after: "It’s one way of drawing levels, with loyal followers. We don’t know yet if it works for you. In week 14 you’ll test your own idea properly." })],
+    ["A session setup", explain("asian", "The Asian range at London’s opening", ["Mark the high and low of the quiet hours. When London opens, wait for price to push out of one side.", "Version one trades the break after a close outside. Version two waits for a false break and trades back in. Choose one. If you use both, you can explain anything and test nothing."], { art: { points: [2, 6, 1, 6, 2, 10, -3, -18], seed: 252, perLeg: 9, lines: [{ at: 7, name: "Asian high", look: "waiting" }, { at: 0, name: "Asian low", look: "waiting" }], caption: "Version two: a push above the Asian high fails and price falls through the other side." } })],
+  ],
+  practice: [
+    ["The teaching round", todo("teach-it", "Ten minutes for the teacher", ["Explain your setup using a real chart in MT5. Start with what the picture looks like.", "Say exactly what must be true before you enter. No “usually” and no “it depends”.", "Say where the stop goes and why there.", "Show one example that worked and one that didn’t.", "Everyone else: ask a question every time something isn’t clear. Count them."]), quiz("clear", "Is it a rule or a feeling?", [q("“Buy when it looks strong.”", ["A rule", "A feeling"], 1, "Two people would see it differently."), q("“Enter when a 15-minute candle closes above the Asian high, between 11 am and 1 pm.”", ["A rule", "A feeling"], 0, "Anyone can check it."), q("“Skip it if the spread is over 1.5 pips.”", ["A rule", "A feeling"], 0, "It’s a number."), q("“Don’t trade when the market is weird.”", ["A rule", "A feeling"], 1, "What counts as weird?")])],
+  ],
+  challenge: ["One explains, the others trade it", replay("setup", "Trade the setup you were just taught", ["Six trades. Whoever’s turn it is trades. The teacher may only answer yes or no.", "The app can’t see the setup, so when you place a trade it asks if it fits the rules you were taught. Answer honestly."], { seed: 2525, trades: 6, who: "team", rules: OWN_RULES, minutes: 15 })],
+  reveal: ["What was still unclear?", results("results", "setup", ["Whenever a student hesitated, a rule was missing. List those moments. They’re worth more than the result."])],
+  journal: ["What did teaching, or being taught, show you about the setup?"],
+  tutor: ["what makes a setup: a picture plus exact conditions, an entry, a stop and a target; levels drawn from candle bodies (MSNR); the Asian range at the London opening; neither is proven, and they’ll be tested later.", "What’s the difference between a rule and a feeling?", "What’s the Asian range setup?", "Which question did the teacher find hardest?"],
+});

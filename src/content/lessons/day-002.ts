@@ -18,9 +18,9 @@ export const day002: Lesson = {
       ],
     },
     {
-      type: "recall", title: "Yesterday, without notes", minutes: 10, steps: [
+      type: "recall", title: "Last time, without notes", minutes: 10, steps: [
         {
-          id: "d2-recall", activity: "quiz", missed: true, intro: "One tab each. Questions you missed yesterday are in here too.",
+          id: "d2-recall", activity: "quiz", missed: true, intro: "One tab each. Questions you missed last time are in here too.",
           questions: [
             { id: "d2-r1", q: "EUR/USD shows 1.1000 / 1.1001. You press Buy. What price do you get?", options: ["1.1000", "1.1001", "Halfway between"], answer: 1, why: "You buy at the higher price, the ask, and sell at the lower one, the bid." },
             { id: "d2-r2", q: "What is one pip worth on 0.01 lots of EUR/USD?", options: ["$0.10", "$1.00", "$10.00"], answer: 0, why: "0.01 lots is 1,000 euros, and 1,000 times 0.0001 is $0.10." },

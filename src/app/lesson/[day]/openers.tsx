@@ -12,7 +12,7 @@ import { calm, usePlay } from "./use-play";
 type StepOf<A> = Extract<Step, { activity: A }>;
 
 /** Plays from `from` to `to` once everyone has chosen. If they'd already chosen before a refresh, it opens at the end. */
-function useReveal(open: boolean, from: number, to: number, everyMs: number) {
+export function useReveal(open: boolean, from: number, to: number, everyMs: number) {
   const [at, setAt] = useState(open ? to : from);
   const [playing, setPlaying] = usePlay(() => setAt((x) => Math.min(to, x + 1)), everyMs, open && at < to);
   const press = () => (calm() ? setAt(to) : setPlaying(!playing));

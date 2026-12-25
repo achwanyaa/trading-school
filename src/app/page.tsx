@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { DAYS, isRestDay, START } from "@/content/curriculum";
+import { DATES, DAYS, isRestDay, START } from "@/content/curriculum";
 import { LESSON_DAYS } from "@/content/lessons";
-import { courseDay, streak } from "@/lib/progress";
+import { courseDay, nairobiDate, owedBefore, streak } from "@/lib/progress";
 import { type Learner, requireSignIn } from "@/server/auth";
 import { userClient } from "@/server/supabase";
 import { Band, Title } from "./band";
@@ -20,9 +20,11 @@ export default async function Home() {
   if (error) throw new Error(`Couldn't read progress: ${error.message}`);
   const finished = (l: Learner) => new Set<number>(sessions.data!.filter((s) => s.learner_id === l.id && s.finished_at).map((s) => s.day));
 
-  const today = Math.min(courseDay(new Date(), START), DAYS.length);
+  const today = Math.min(courseDay(new Date(), DATES), DAYS.length);
   const next = DAYS[Math.max(today, 1) - 1]!;
-  const missed = LESSON_DAYS.filter((d) => d < today && learners.some((l) => !finished(l).has(d)));
+  const upcoming = DAYS.find((d) => d.day > today && LESSON_DAYS.includes(d.day)), lessonToday = next.date === nairobiDate(new Date());
+  /** Who still has earlier lessons to do. They do those, oldest first, before joining the others. */
+  const behind = learners.map((l) => ({ l, owed: owedBefore(today + (lessonToday ? 0 : 1), finished(l), LESSON_DAYS) })).filter((x) => x.owed.length);
   return (
     <>
       <Title title={next.title}>
@@ -46,18 +48,26 @@ export default async function Home() {
           })}
         </ul>
         <p>Shared streak: <b>{plural(streak(learners.map(finished), today, isRestDay), "session")}</b>. It grows only when you all finish.</p>
+        {behind.length > 0 && (
+          <>
+            <h2 className="after">Catch up first</h2>
+            <p>Anyone who missed a day does it before joining the next lesson.</p>
+            <ul className="todo">{behind.map(({ l, owed }) => <li key={l.id}><b>{l.name}</b> has {plural(owed.length, "lesson")} to do. Start with <Link href={`/lesson/${owed[0]}`}>Day {owed[0]}: {DAYS[owed[0]! - 1]!.title}</Link>.</li>)}</ul>
+          </>
+        )}
         {today < 1 ? (
           <>
             <h2 className="after">Try a lesson before the course starts</h2>
             <p>A trial run is the full lesson, but nothing in it counts towards your scores.</p>
-            <div className="row">{LESSON_DAYS.map((d) => <Link key={d} className="btn" href={`/lesson/${d}`}>Day {d}: {DAYS[d - 1]!.title}</Link>)}</div>
+            <div className="row">{LESSON_DAYS.slice(0, 6).map((d) => <Link key={d} className="btn" href={`/lesson/${d}`}>Day {d}: {DAYS[d - 1]!.title}</Link>)}</div>
           </>
         ) : (
           <>
-            {isRestDay(today) ? <p className="after">Today is a rest day. Your streak is safe.</p>
+            {!lessonToday && today < DAYS.length ? <p className="after">No new lesson today.{upcoming && ` Day ${upcoming.day} is ${dateText(upcoming.date)}.`}</p>
+              : today === DAYS.length && !lessonToday ? <p className="after">The course is finished. Every lesson stays open.</p>
+              : isRestDay(today) && !LESSON_DAYS.includes(today) ? <p className="after">Today is a rest day. Your streak is safe.</p>
               : !LESSON_DAYS.includes(today) ? <p className="after">Today’s lesson isn’t written yet.</p>
               : <p className="after"><Link className="btn go" href={`/lesson/${today}`}>{learners.every((l) => finished(l).has(today)) ? "Look back at today’s lesson" : "Open today’s lesson"}</Link></p>}
-            {missed.length > 0 && <><h2 className="after">Catch up</h2><div className="row">{missed.map((d) => <Link key={d} className="btn" href={`/lesson/${d}`}>Day {d}: {DAYS[d - 1]!.title}</Link>)}</div></>}
           </>
         )}
       </Band>

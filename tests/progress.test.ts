@@ -1,18 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { DAYS, isRestDay, START } from "@/content/curriculum";
-import { courseDay, streak } from "@/lib/progress";
+import { DATES, DAYS, isRestDay } from "@/content/curriculum";
+import { courseDay, owedBefore, streak } from "@/lib/progress";
 
 const done = (...d: number[]) => new Set(d);
 const s = (today: number, ...l: Set<number>[]) => streak(l, today, isRestDay);
 
 describe("course day", () => {
   it("changes at midnight in Nairobi, not in London", () => {
-    expect(courseDay(new Date("2027-01-03T20:59:59Z"), START)).toBe(0);
-    expect(courseDay(new Date("2027-01-03T21:00:00Z"), START)).toBe(1);
-    expect(courseDay(new Date("2027-07-04T12:00:00Z"), START)).toBe(182);
+    expect(courseDay(new Date("2026-12-31T20:59:59Z"), DATES)).toBe(0);
+    expect(courseDay(new Date("2026-12-31T21:00:00Z"), DATES)).toBe(1);
+    expect(courseDay(new Date("2026-12-25T12:00:00Z"), DATES)).toBe(-6);
+    expect(courseDay(new Date("2027-07-04T12:00:00Z"), DATES)).toBe(182);
+    expect(courseDay(new Date("2027-08-01T12:00:00Z"), DATES)).toBe(182);
+  });
+  it("stays on the last lesson when a date in week 1 has none", () => {
+    expect(["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"].map((d) => courseDay(new Date(`2027-01-${d}T12:00:00Z`), DATES))).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 6, 7, 8]);
+  });
+  it("dates only go forward, and from week 2 every rest day is a Sunday", () => {
+    expect([...DATES].sort()).toEqual(DATES);
+    expect(new Set(DATES).size).toBe(182);
+    for (const d of DAYS) if (d.day % 7 === 0) expect(new Date(d.date).getUTCDay()).toBe(0);
   });
   it("rests every Sunday and no other day", () => {
     expect(DAYS.filter((d) => isRestDay(d.day)).map((d) => d.day % 7)).toEqual(Array(26).fill(0));
+  });
+});
+
+describe("missed days", () => {
+  it("come first, oldest first, and leave out days with no lesson", () => {
+    expect(owedBefore(5, done(1, 3), [1, 2, 3, 4, 5, 6])).toEqual([2, 4]);
+    expect(owedBefore(9, done(1, 2, 3, 4, 5, 6), [1, 2, 3, 4, 5, 6, 8, 9])).toEqual([8]);
+    expect(owedBefore(1, done(), [1, 2])).toEqual([]);
   });
 });
 

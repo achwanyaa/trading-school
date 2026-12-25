@@ -1,0 +1,22 @@
+import { checklist, drill, explain, guess, lesson, q, quiz, todo, write } from "./build";
+
+export const day123 = lesson(123, {
+  open: ["One small change", guess("open", "You change one number in a bot. What do you need to do before trusting it?", ["Nothing, it’s one number", "Test it again and prove the change did what you wanted", "Rewrite it"], 1, "Small changes have caused enormous losses. The habit is: change one thing, then prove it.")],
+  recall: [
+    q("What does “return” do in OnTick?", ["Sends the order back", "Stops here until the next tick"], 1, "It goes back to sleep."),
+    q("What’s wrong with a bot that checks only “is anything open?”", ["Nothing", "It can buy again right after a stop-out"], 1, "On the same candle."),
+    q("Which candle has finished?", ["Number 0", "Number 1"], 1, "0 is still moving."),
+  ],
+  learn: [
+    ["Edit, compile, test", explain("loop", "The three steps", ["Open the file in MetaEditor. Change it. Press F7 to compile, which turns your text into something MT5 can run. If there are errors, they’re listed at the bottom with a line number.", "Then test in the Strategy Tester, never on a live chart first."], { after: "Save a copy before each change, with a number: breakout-01, breakout-02. When something breaks, you’ll want the last one that worked." })],
+    ["Size from risk", explain("risk", "The most useful change you can make", ["Fixed lots ignore your stop and your balance. This piece works out the size from the risk, exactly like you do by hand.", "It rounds down to the lot step. If the smallest size is too big, it returns 0, which must mean no trade."], { code: `double LotsFor(double riskPct, double stopPoints) {\n  double money = AccountInfoDouble(ACCOUNT_BALANCE) * riskPct / 100;\n  double value = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);\n  double size  = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);\n  double step  = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);\n  double lossPerLot = stopPoints * _Point / size * value;\n  double lots  = MathFloor(money / lossPerLot / step) * step;\n  if (lots < SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN)) return 0;\n  return lots;\n}` })],
+  ],
+  practice: [
+    ["Check it by hand", drill("hand", ["lot_size"], "If you can’t work it out yourself, you can’t tell whether the code is right.", 8), quiz("read", "Read the new piece", [q("Balance $1,000, risk 0.5%. What’s “money”?", ["$5", "$50", "$0.50"], 0, "1,000 × 0.5 ÷ 100."), q("Why MathFloor and not MathRound?", ["It’s faster", "Rounding up would risk more than you said"], 1, "Always down."), q("LotsFor returns 0. What should the bot do?", ["Use 0.01 anyway", "Not trade, and write down why"], 1, "Otherwise it risks too much.")])],
+    ["Get it running", todo("setup", "In MetaEditor", ["Ask an AI for yesterday’s bot as a complete MQL5 file that compiles. Give it the code from yesterday.", "In MetaEditor: File, New, Expert Advisor. Paste it in and press F7.", "Errors? Copy the error and the line to the AI. Don’t change several things at once.", "Run it in the Strategy Tester on EURUSD M15 for three months. Save the report. This is your “before”."])],
+  ],
+  challenge: ["Change the risk and prove it", checklist("prove", "On the tester, never on a real account", "One change: size from risk instead of fixed lots.", ["I saved a numbered copy first", "I added LotsFor and used it in the Buy line, and it compiled with no errors", "At 0.5% risk, I checked three trades by hand and the lots were right", "I changed the risk to 1%, and the lots roughly doubled", "The entries happened at the same times as before. Only the size changed", "With a tiny balance it refuses to trade instead of using the smallest size"]), write("proof", "Your proof", "Numbers from the report.", ["One trade: balance, stop, lots by hand, lots by the bot", "What changed between 0.5% and 1%", "What surprised me"])],
+  reveal: ["Something in the code is broken", explain("next", "Tomorrow, on purpose", ["Tomorrow you’ll read five pieces of code. Each has a bug, and each one would cost real money. One looks completely harmless."])],
+  journal: ["What did it feel like to change a machine and see it obey?"],
+  tutor: ["changing an EA safely: save a copy, change one thing, compile with F7, test in the Strategy Tester, check by hand; sizing from risk, rounding down, refusing when the smallest size is too big.", "How did you prove your change worked?", "Why round down?", "Why change only one thing at a time?"],
+});

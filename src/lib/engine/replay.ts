@@ -9,7 +9,7 @@ export type Candle = { time: number; bid: Ohlc; ask: Ohlc };
 
 /** `at` is the candle you had just seen close when you decided. Nothing that candle did can fill you. */
 export type Action =
-  | { type: "open"; id: string; at: number; side: Side; lots: number; order?: "market" | "limit" | "stop"; price?: number; stop?: number; target?: number; setup?: string }
+  | { type: "open"; id: string; at: number; side: Side; lots: number; order?: "market" | "limit" | "stop"; price?: number; stop?: number; target?: number; setup?: string; /** The learner’s own answer to "does this fit your rulebook?" */ fits?: boolean }
   /** Sets both. Leaving one out removes it. */
   | { type: "modify"; id: string; at: number; stop?: number; target?: number }
   | { type: "close"; id: string; at: number }

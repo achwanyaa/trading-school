@@ -6,6 +6,7 @@ import type { Lesson, Question, Seat, Step } from "@/lib/lesson/types";
 import { TutorChat } from "../../tutor/tutor-chat";
 import { FIGURES } from "./figures";
 import { HourHunt } from "./hour-hunt";
+import { Art, Checklist, Contest, Exam, LabStep, Levels, LookBack, Rounds, type Written } from "./later-steps";
 import { FrozenChart, TwoAccounts } from "./openers";
 import { ReplayStep } from "./replay-step";
 import { Results } from "./results";
@@ -14,7 +15,7 @@ import type { Update } from "./use-lesson";
 export type Names = Record<Seat, string>;
 type StepOf<A> = Extract<Step, { activity: A }>;
 export type StepProps<S = Step> = { step: S; state: LessonState; update: Update; names: Names };
-type All = StepProps & { lesson: Lesson; missed: Each<Question[]>; tutor: string | null };
+type All = StepProps & { lesson: Lesson; missed: Each<Question[]>; written: Written; tutor: string | null };
 
 export function StepView(p: All) {
   const { step } = p;
@@ -32,9 +33,16 @@ export function StepView(p: All) {
       case "results": return <Results {...p} step={step} lesson={p.lesson} />;
       case "teach_back": return <TeachBack {...p} step={step} />;
       case "journal": return <Journal {...p} step={step} />;
+      case "rounds": return <Rounds {...p} step={step} />;
+      case "lab": return <LabStep {...p} step={step} />;
+      case "contest": return <Contest {...p} step={step} />;
+      case "levels": return <Levels {...p} step={step} />;
+      case "checklist": return <Checklist {...p} step={step} />;
+      case "look_back": return <LookBack {...p} step={step} />;
+      case "exam": return <Exam {...p} step={step} />;
     }
   })();
-  const look = step.activity === "catch_the_ai" ? "band ask" : step.activity === "replay" || step.activity === "frozen_chart" || step.activity === "two_accounts" ? "band mkt" : "band";
+  const look = step.activity === "catch_the_ai" ? "band ask" : step.activity === "replay" || step.activity === "frozen_chart" || step.activity === "two_accounts" || step.activity === "levels" || step.activity === "rounds" ? "band mkt" : "band";
   return <section className={look} aria-label={step.title}><div className="in">{step.title && <h2>{step.title}</h2>}{inside}</div></section>;
 }
 
@@ -42,8 +50,17 @@ export const Text = ({ lines }: { lines: string[] }) => <>{lines.map((t) => <p k
 
 function Explain({ step }: { step: StepOf<"explain"> }) {
   const Figure = step.figure && FIGURES[step.figure];
-  if (!Figure) return <ol className="todo">{step.text.map((t) => <li key={t}>{t}</li>)}</ol>;
-  return <><Text lines={step.text} /><div className="fig"><Figure /></div>{step.after && <Text lines={step.after} />}</>;
+  const [head, ...rows] = step.table ?? [];
+  return (
+    <>
+      {step.todo ? <ol className="todo">{step.text.map((t) => <li key={t}>{t}</li>)}</ol> : <Text lines={step.text} />}
+      {step.art && <Art art={step.art} />}
+      {Figure && <div className="fig"><Figure /></div>}
+      {step.code && <pre className="code">{step.code}</pre>}
+      {head && <div className="wide"><table className="grid"><thead><tr>{head.map((h) => <th scope="col" key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r) => <tr key={r[0]}>{r.map((c, i) => (i ? <td key={i}>{c}</td> : <th scope="row" key={i}>{c}</th>))}</tr>)}</tbody></table></div>}
+      {step.after && <Text lines={step.after} />}
+    </>
+  );
 }
 
 /** Each learner's own copy of something, one at a time. */
