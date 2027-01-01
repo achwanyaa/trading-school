@@ -6,6 +6,7 @@ import { ledElsewhere, pause, resume, start, timeLeft, wake } from "@/lib/lesson
 import { cheapestHour, spreadDay } from "@/lib/lesson/hunt";
 import { chartFor, recentMove } from "@/lib/lesson/run";
 import { drawPaper } from "@/lib/lesson/exam";
+import { needsOthers, seatsIn, userFrom, usersFrom } from "@/lib/lesson/rooms";
 import { emptyState, type LessonState, type SavedRun } from "@/lib/lesson/state";
 import { type ReplaySpec, type Seat, type Step, stepsIn } from "@/lib/lesson/types";
 import { twoAccounts } from "@/app/lesson/[day]/openers";
@@ -17,7 +18,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: async () => ({ getAll: () => (signedOut ? [] : [...jar].map(([name, value]) => ({ name, value }))), set: (n: string, v: string) => jar.set(n, v) }) }));
 
 let fake: Awaited<ReturnType<typeof fakeSupabase>>;
-const ROUTES = { setup: () => import("@/app/api/setup/route"), open: () => import("@/app/api/lesson/open/route"), save: () => import("@/app/api/lesson/save/route"), watch: () => import("@/app/api/lesson/watch/route"), finish: () => import("@/app/api/lesson/finish/route") };
+const ROUTES = { setup: () => import("@/app/api/setup/route"), open: () => import("@/app/api/lesson/open/route"), save: () => import("@/app/api/lesson/save/route"), watch: () => import("@/app/api/lesson/watch/route"), finish: () => import("@/app/api/lesson/finish/route"), user: () => import("@/app/api/user/route") };
 async function send(route: keyof typeof ROUTES, body: unknown) {
   const res = await (await ROUTES[route]()).POST(new Request("http://x/", { method: "POST", headers: { host: "127.0.0.1:3000", origin: "http://127.0.0.1:3000", "content-type": "application/json" }, body: JSON.stringify(body) }));
   return { status: res.status, ...(await res.json()) };
@@ -148,7 +149,7 @@ describe("the first three days", () => {
     const [r] = await rows("select activity, source, jsonb_array_length(chart->'candles') as n, decisions from replays");
     expect(r).toMatchObject({ activity: "d1-market", source: "simulated", n: 201, decisions: { at: 200 } });
     expect(await rows("select * from trades"), "Monday isn't scored").toEqual([]);
-    expect((await send("finish", { day: 1 })).status).toBe(409);
+    expect(await send("finish", { day: 1 }), "the first answer may have been lost on the way, so asking again is fine").toEqual({ status: 200, recorded: true, retake: [] });
     expect(await rows("select count(*)::int n from quiz_answers")).toEqual([{ n: 8 }]);
     expect((await send("open", { day: 1 })).finished).toEqual(["a", "b"]);
   });
@@ -266,6 +267,58 @@ describe("a third learner", () => {
     expect((await save(3, all, { writer: randomUUID() })).version).toBe(1);
     expect(await send("finish", { day: 3 })).toMatchObject({ status: 200, recorded: true });
     expect(await rows("select count(distinct learner_id)::int people, count(distinct chart)::int charts from replays where day = 3")).toEqual([{ people: 3, charts: 3 }]);
+  });
+});
+
+describe("someone who learns alone", () => {
+  it("can take the same day at the same time without either lesson touching the other", async () => {
+    await fake.db.exec("delete from lesson_progress; delete from trades; delete from replays; delete from quiz_answers; delete from journal_entries; delete from sessions; insert into sessions (learner_id, day, finished_at) select id, 1, now() from profiles");
+    on("2027-01-06");
+    await renew();
+    const pair = quizState(2, ["a", "b"]), own = quizState(2, ["c"]), P = randomUUID(), C = randomUUID(), run = runOf(2, "d2-replay");
+    expect((await save(2, pair, { writer: P, beat: 1, running: true })).version).toBe(1);
+    expect((await send("open", { day: 2, room: "c" })).saved).toBeNull();
+    own.runs["d2-replay:c"] = trades(run, "c", [45, 105], 200);
+    expect((await save(2, own, { writer: C, room: "c" })).version).toBe(1);
+    expect(await send("finish", { day: 2, room: "c" })).toMatchObject({ status: 200, recorded: true });
+    expect(await rows("select p.seat from sessions s join profiles p on p.id = s.learner_id where day = 2")).toEqual([{ seat: "c" }]);
+
+    const shared = await send("open", { day: 2 });
+    expect(shared.saved).toMatchObject({ beat: 1, version: 1, writer: P });
+    expect(shared.saved.state.here).toEqual(["a", "b"]);
+    expect((await send("watch", { day: 2, version: 1 })).saved).toBeNull();
+    pair.runs["d2-replay:both"] = trades(run, null, [45, 105], 200);
+    expect((await save(2, pair, { writer: P })).version).toBe(2);
+    expect(await send("finish", { day: 2 })).toMatchObject({ status: 200, recorded: true });
+    expect(await rows("select count(*)::int n from sessions where day = 2")).toEqual([{ n: 3 }]);
+  });
+
+  it("does missed days first, holds nobody else up, and can't have others added", async () => {
+    await fake.db.exec("delete from sessions where day = 2 and learner_id = (select id from profiles where seat = 'c')");
+    expect(await save(3, quizState(3, ["c"]), { writer: randomUUID(), room: "c" })).toMatchObject({ status: 403, error: "Three has Day 2 to do first." });
+    expect((await save(3, quizState(3, ["a", "b"]), { writer: randomUUID() })).version).toBe(1);
+    expect((await save(2, quizState(2, ["a"]), { writer: randomUUID(), room: "c" })).status).toBe(403);
+    expect((await send("open", { day: 2, room: "z" })).status).toBe(400);
+  });
+
+  it("gets a hint wherever a part needs a second person", () => {
+    expect(seatsIn("all")).toEqual(["a", "b"]);
+    expect(seatsIn("c")).toEqual(["c"]);
+    expect(lessonFor(1)!.beats.filter(needsOthers).map((b) => b.title)).toEqual(["Before you start", "Which way do you win?", "Four words you’ll use every day", "Teach it back"]);
+  });
+
+  it("is a user of their own under the one login, next to the pair who learn together", async () => {
+    const two = [{ seat: "a", name: "One" }, { seat: "b", name: "Two" }] as const, users = usersFrom([...two, { seat: "c", name: "Three" }]);
+    expect(users).toEqual([{ room: "all", name: "One and Two", seats: ["a", "b"] }, { room: "c", name: "Three", seats: ["c"] }]);
+    expect([userFrom(users, "c")?.name, userFrom(users, undefined), userFrom(users, "b")], "nobody is assumed").toEqual(["Three", null, null]);
+    expect(userFrom(usersFrom([...two]), undefined)?.name, "one user needs no choosing").toBe("One and Two");
+
+    expect((await send("user", { room: "c" })).status).toBe(200);
+    expect(jar.get("learning-as")).toBe("c");
+    expect((await send("user", { room: "b" })).status, "the pair share one user").toBe(400);
+    signedOut = true;
+    expect((await send("user", { room: "all" })).status).toBe(401);
+    signedOut = false;
   });
 });
 

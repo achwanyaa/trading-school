@@ -5,6 +5,7 @@ import { owedBefore } from "@/lib/progress";
 import { lessonAccess } from "@/lib/lesson/access";
 import { chartFor, grade } from "@/lib/lesson/run";
 import { markPaper } from "@/lib/lesson/exam";
+import type { Room } from "@/lib/lesson/rooms";
 import { roundCount, roundKey, roundOf } from "@/lib/lesson/rounds";
 import { type Each, type LessonState, lessonState, runKey, runSeats } from "@/lib/lesson/state";
 import { type Lesson, type Question, type Seat, stepsIn, type Step } from "@/lib/lesson/types";
@@ -26,9 +27,9 @@ export function openDay(day: number): { lesson: Lesson; trial: boolean } {
   return { lesson, trial: access.trial };
 }
 
-async function savedLesson(day: number, trial: boolean): Promise<SavedLesson | null> {
+async function savedLesson(day: number, trial: boolean, room: Room): Promise<SavedLesson | null> {
   const db = await userClient();
-  const { data, error } = await db.from("lesson_progress").select("beat,left_ms,running_since,state,version,writer").eq("day", day).eq("trial", trial);
+  const { data, error } = await db.from("lesson_progress").select("beat,left_ms,running_since,state,version,writer").eq("day", day).eq("trial", trial).eq("room", room);
   if (error) throw new Error(`Couldn't read the lesson: ${error.message}`);
   const row = data[0];
   return row ? { ...row, state: lessonState.parse(row.state) } as SavedLesson : null;
@@ -50,10 +51,15 @@ async function inOrder(day: number, here: Seat[]) {
   }
 }
 
-export async function openLesson(day: number): Promise<OpenedLesson> {
+/** Nobody can be added to a lesson that someone else is taking alone. */
+function onlyOwn(room: Room, here: Seat[]) {
+  if (room !== "all" && here.some((s) => s !== room)) throw new Refusal("This lesson belongs to one learner.", 403);
+}
+
+export async function openLesson(day: number, room: Room = "all"): Promise<OpenedLesson> {
   const { trial, lesson } = openDay(day), db = await userClient(), learners = (await signedIn())!;
   const [saved, sessions, answers] = await Promise.all([
-    savedLesson(day, trial),
+    savedLesson(day, trial, room),
     finishedDays(),
     // Newest first, because the database hands back 1,000 rows at most.
     db.from("quiz_answers").select("learner_id,day,question,correct").order("day", { ascending: false }),
@@ -85,21 +91,23 @@ export async function openLesson(day: number): Promise<OpenedLesson> {
 }
 
 /** What a second laptop asks for every few seconds. Empty when nothing has changed since `version`. */
-export async function watchLesson(day: number, version: number): Promise<{ saved: SavedLesson | null; now: number }> {
-  const saved = await savedLesson(day, openDay(day).trial);
+export async function watchLesson(day: number, version: number, room: Room = "all"): Promise<{ saved: SavedLesson | null; now: number }> {
+  const saved = await savedLesson(day, openDay(day).trial, room);
   return { saved: saved?.version === version ? null : saved, now: Date.now() };
 }
 
-export type Save = { day: number; beat: number; leftMs: number; running: boolean; state: LessonState; version: number; writer: string; seq: number };
+export type Save = { day: number; room?: Room; beat: number; leftMs: number; running: boolean; state: LessonState; version: number; writer: string; seq: number };
 
 /** Null means another page has saved since this one loaded. */
 export async function saveLesson(s: Save): Promise<{ version: number | null }> {
   const { lesson, trial } = openDay(s.day);
   if (s.beat >= lesson.beats.length) throw new Refusal("That part isn't in this lesson.");
+  const room = s.room ?? "all";
+  onlyOwn(room, s.state.here);
   if (!trial) await inOrder(s.day, s.state.here);
   const { data, error } = await (await userClient()).rpc("save_lesson", {
     p_day: s.day, p_trial: trial, p_beat: s.beat, p_left_ms: Math.round(s.leftMs), p_running: s.running,
-    p_state: s.state, p_version: s.version, p_writer: s.writer, p_seq: s.seq,
+    p_state: s.state, p_version: s.version, p_writer: s.writer, p_seq: s.seq, p_room: room,
   });
   if (error) throw new Error(`Couldn't save the lesson: ${error.message}`);
   return { version: (data as { version: number }[])[0]?.version ?? null };
@@ -127,9 +135,9 @@ async function stillToDo(exam: ExamStep, state: LessonState, seat: Seat, learner
 }
 
 /** Works out every score from the saved decisions and records them. A trial run records nothing. */
-export async function finishLesson(day: number): Promise<Finished> {
+export async function finishLesson(day: number, room: Room = "all"): Promise<Finished> {
   const { lesson, trial } = openDay(day);
-  const saved = await savedLesson(day, trial);
+  const saved = await savedLesson(day, trial, room);
   if (!saved?.state.here.length) throw new Refusal("Start the lesson first.");
   if (saved.beat !== lesson.beats.length - 1) throw new Refusal("You haven't reached the last part yet.");
   if (!trial) await inOrder(day, saved.state.here);
@@ -141,7 +149,12 @@ export async function finishLesson(day: number): Promise<Finished> {
   const record = recordsFor(lesson, { ...saved.state, here }, people);
   if (trial || !here.length) return { recorded: false, retake };
   const { error } = await adminClient().rpc("finish_lesson", { p_day: day, ...record });
-  if (error?.message.includes("already finished")) throw new Refusal("This lesson is already finished.", 409);
+  if (error?.message.includes("already finished")) {
+    // Asked twice, because the first answer got lost on the way back. It is recorded, and only once.
+    const done = await finishedDays();
+    if (here.every((s) => done(people.find((l) => l.seat === s)!.id).has(day))) return { recorded: true, retake };
+    throw new Refusal("This lesson is already finished.", 409);
+  }
   if (error) throw new Error(`Couldn't finish the lesson: ${error.message}`);
   return { recorded: true, retake };
 }

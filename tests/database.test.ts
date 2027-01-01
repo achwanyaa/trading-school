@@ -110,6 +110,16 @@ describe("saving a lesson", () => {
       await tx.rollback();
     });
   });
+  it("keeps one learner's own lesson apart from the shared one", async () => {
+    await db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: US })]);
+      await tx.exec("set local role authenticated");
+      await tx.query(save(P1, 1, 0, 1));
+      await tx.query(save(P2, 1, 0, 7).replace(/\)$/, ", 'c')"));
+      expect((await tx.query("select room, beat, version from lesson_progress order by room")).rows).toEqual([{ room: "all", beat: 1, version: 1 }, { room: "c", beat: 7, version: 1 }]);
+      await tx.rollback();
+    });
+  });
   it("is closed to other logins", async () => {
     await denied(X, save(P1, 1, 0, 1));
     await denied(null, save(P1, 1, 0, 1));

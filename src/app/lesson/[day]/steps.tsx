@@ -185,8 +185,8 @@ function Drill({ step, state, update, names, day }: StepProps<StepOf<"drill">> &
 function TeachBack({ step, state, update, lesson, tutor }: StepProps<StepOf<"teach_back">> & Pick<All, "lesson" | "tutor">) {
   return (
     <>
-      <p>{step.intro}</p>
-      <TutorChat day={lesson.day} questions={lesson.tutor.questions} tutor={tutor} saved={state.chats[step.id]} onSave={(chats) => update((s) => ({ ...s, chats: { ...s.chats, [step.id]: chats } }))} />
+      <p>{state.here.length > 1 ? step.intro : "Explain it out loud, as if to someone who has never heard of it. If you get stuck, go back to that part and try again."}</p>
+      <TutorChat alone={state.here.length === 1} day={lesson.day} questions={lesson.tutor.questions} tutor={tutor} saved={state.chats[step.id]} onSave={(chats) => update((s) => ({ ...s, chats: { ...s.chats, [step.id]: chats } }))} />
     </>
   );
 }

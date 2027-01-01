@@ -3,16 +3,17 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { clockText } from "@/lib/lesson/clock";
 import type { Each } from "@/lib/lesson/state";
-import { BEAT_NAMES, type Lesson, type Seat, SEATS } from "@/lib/lesson/types";
+import { needsOthers, type Room, seatsIn } from "@/lib/lesson/rooms";
+import { BEAT_NAMES, type Lesson, type Seat } from "@/lib/lesson/types";
 import type { Finished } from "@/server/lesson";
 import { postJson } from "../../post";
 import { type Names, StepView } from "./steps";
 import { useLesson } from "./use-lesson";
 
-type Props = { lesson: Lesson; title: string; cover: string; cliffhanger: string | null; trial: boolean; names: Names; tutor: string | null };
+type Props = { lesson: Lesson; room: Room; title: string; cover: string; cliffhanger: string | null; trial: boolean; /** The lesson after this one. `opens` is its date, or null if it's open already. */ next: { day: number; opens: string | null } | null; names: Names; tutor: string | null };
 
-export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor }: Props) {
-  const L = useLesson(lesson);
+export function Player({ lesson, room, title, cover, cliffhanger, trial, next, names, tutor }: Props) {
+  const L = useLesson(lesson, room);
   /** An earlier part they've gone back to look at. The clock stays with the part they're on. */
   const [back, setBack] = useState<number | null>(null);
   const [ending, setEnding] = useState(""), [retake, setRetake] = useState<Finished["retake"]>([]);
@@ -29,7 +30,7 @@ export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor 
   const { beat, state } = L.live, here = state.here;
   const done = here.length > 0 && (state.done || here.every((s) => L.finished.includes(s)));
   if (!here.length || (done && back === null)) {
-    return <Door {...{ lesson, title, cover, cliffhanger, trial, names, done, finished: L.finished, owed: L.owed, retake, onBegin: L.begin, onLook: () => setBack(0) }} />;
+    return <Door {...{ lesson, room, title, cover, cliffhanger, trial, next, names, done, finished: L.finished, owed: L.owed, retake, onBegin: L.begin, onLook: () => setBack(0) }} />;
   }
 
   const now = lesson.beats[shown]!, last = beat === lesson.beats.length - 1, running = L.live.clock.since !== null;
@@ -37,8 +38,9 @@ export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor 
   async function finish() {
     setEnding("Working out your scores…");
     try {
-      await L.flush();
-      const r = await postJson<Finished>("/api/lesson/finish", { day: lesson.day });
+      // One more go if the first save got lost on the way.
+      await L.flush().catch(() => L.flush());
+      const r = await postJson<Finished>("/api/lesson/finish", { day: lesson.day, room }, { limitMs: 20_000, tries: 3 });
       setRetake(r.retake);
       L.close(r.recorded ? here.filter((s) => !r.retake.some((x) => x.seat === s)) : []);
       setEnding("");
@@ -67,6 +69,7 @@ export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor 
           {trial && <p className="tag">Trial run. Nothing here counts towards your scores.</p>}
           <h1 ref={head} tabIndex={-1}>{now.title}</h1>
           <p>{back !== null ? "You’re looking back at an earlier part." : L.left === 0 ? "Time’s up for this part. Finish your thought, then move on." : `${now.minutes} minutes. Day ${lesson.day}: ${title}.`}</p>
+          {here.length === 1 && needsOthers(now) && <p><b>On your own today?</b> Where it asks for someone else, do both sides yourself, out loud.</p>}
           <ol className="parts" aria-label="Parts of today’s lesson">
             {lesson.beats.map((b, i) => (
               <li key={i} style={{ flexGrow: b.minutes }}>
@@ -96,12 +99,13 @@ export function Player({ lesson, title, cover, cliffhanger, trial, names, tutor 
   );
 }
 
-type DoorProps = Pick<Props, "lesson" | "title" | "cover" | "cliffhanger" | "trial" | "names"> & { done: boolean; finished: Seat[]; owed: Each<number[]>; retake: Finished["retake"]; onBegin: (here: Seat[]) => void; onLook: () => void };
+type DoorProps = Pick<Props, "lesson" | "room" | "title" | "cover" | "cliffhanger" | "trial" | "next" | "names"> & { done: boolean; finished: Seat[]; owed: Each<number[]>; retake: Finished["retake"]; onBegin: (here: Seat[]) => void; onLook: () => void };
 
 /** Before the lesson starts, and after it ends. */
-function Door({ lesson, title, cover, cliffhanger, trial, names, done, finished, owed, retake, onBegin, onLook }: DoorProps) {
-  const free = SEATS.filter((s) => names[s] && !finished.includes(s) && !owed[s]?.length);
-  const behind = SEATS.filter((s) => names[s] && !finished.includes(s) && owed[s]?.length), left = [...free, ...behind];
+function Door({ lesson, room, title, cover, cliffhanger, trial, next, names, done, finished, owed, retake, onBegin, onLook }: DoorProps) {
+  const seats = seatsIn(room).filter((s) => names[s]);
+  const free = seats.filter((s) => !finished.includes(s) && !owed[s]?.length);
+  const behind = seats.filter((s) => !finished.includes(s) && owed[s]?.length), left = [...free, ...behind];
   const [here, setHere] = useState<Seat[]>(free);
   const start = here.filter((s) => free.includes(s));
   return (
@@ -114,18 +118,19 @@ function Door({ lesson, title, cover, cliffhanger, trial, names, done, finished,
       {done && (
         <section className="band"><div className="in">
           {retake.map((r) => <p key={r.seat}><b>{names[r.seat]} hasn’t passed yet.</b> {r.why.join(" ")} That’s what a test is for. Go back over the weak days, then take it again. The next lesson opens once it’s passed.</p>)}
-          <div className="row"><Link className="btn go" href="/">See your scores</Link><button onClick={onLook}>Look back through the lesson</button></div>
+          {next?.opens && <p>Day {next.day} opens on <b>{next.opens}</b>.</p>}
+          <div className="row">{next && !next.opens && !left.length && <Link className="btn go" href={`/lesson/${next.day}`}>Go on to Day {next.day}</Link>}<Link className="btn go" href="/">See your scores</Link><button onClick={onLook}>Look back through the lesson</button></div>
         </div></section>
       )}
       {left.length > 0 && (
         <section className={done ? "band soft" : "band"}><div className="in">
-          <h2>{done ? (trial ? "Run it again?" : `${new Intl.ListFormat("en-GB").format(left.map((s) => names[s]))} ${left.length === 1 ? "hasn’t" : "haven’t"} done this one yet`) : "Who’s here today?"}</h2>
+          <h2>{done ? (trial ? "Run it again?" : `${new Intl.ListFormat("en-GB").format(left.map((s) => names[s]))} ${left.length === 1 ? "hasn’t" : "haven’t"} done this one yet`) : room === "all" ? "Who’s here today?" : `${names[room]}, this one is yours`}</h2>
           {done && free.length > 0 && <p>{trial ? "This clears your answers from the last trial." : "Starting it clears the answers on screen. Scores already saved stay saved."}</p>}
           {behind.map((s) => {
             const [first, ...more] = owed[s]!;
             return <p key={s}><b>{names[s]} has Day {first} to do first.</b> {more.length > 0 && `Then ${more.length === 1 ? "one more" : `${more.length} more`} before this one. `}<Link href={`/lesson/${first}`}>Open Day {first}</Link></p>;
           })}
-          {free.length > 0 && <div className="who">
+          {free.length > 0 && room === "all" && <div className="who">
             {free.map((s) => (
               <label key={s}><input type="checkbox" checked={start.includes(s)} onChange={(e) => setHere(e.target.checked ? [...here, s].sort() : here.filter((x) => x !== s))} /> {names[s]}</label>
             ))}

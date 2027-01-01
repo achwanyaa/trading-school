@@ -6,9 +6,9 @@ import { postJson } from "../post";
 
 type Chats = Record<string, ChatMessage[]>;
 /** Inside a lesson the chat is saved with everything else. On its own page it lasts until you leave. */
-type Props = { day: number; questions: string[]; tutor: string | null; saved?: Chats; onSave?: (chats: Chats) => void };
+type Props = { /** Nobody else is here to explain it to. */ alone?: boolean; day: number; questions: string[]; tutor: string | null; saved?: Chats; onSave?: (chats: Chats) => void };
 
-export function TutorChat({ day, questions, tutor, saved, onSave }: Props) {
+export function TutorChat({ alone, day, questions, tutor, saved, onSave }: Props) {
   const [ask, setAsk] = useState(0);
   const [chats, setChats] = useState<Chats>(saved ?? {});
   const [draft, setDraft] = useState("");
@@ -28,7 +28,7 @@ export function TutorChat({ day, questions, tutor, saved, onSave }: Props) {
     setError("");
     try {
       const { reply } = await postJson<{ reply: string | null }>("/api/tutor", { day, question: ask, messages: next.slice(-9) });
-      if (reply === null) throw new Error("No AI is connected. Explain it to each other instead.");
+      if (reply === null) throw new Error(`No AI is connected. Explain it ${alone ? "out loud" : "to each other"} instead.`);
       const all: Chats = { ...chats, [ask]: [...next, { role: "assistant", content: reply }] };
       setChats(all);
       // A saved lesson has a size limit, so only the newest part of a very long chat is kept.
@@ -67,7 +67,7 @@ export function TutorChat({ day, questions, tutor, saved, onSave }: Props) {
       ) : (
         <div>
           <h2>{questions[ask]}</h2>
-          <p>No AI is connected, so explain this one to each other. Listeners may only ask questions.</p>
+          <p>{alone ? "No AI is connected, so explain this one out loud." : "No AI is connected, so explain this one to each other. Listeners may only ask questions."}</p>
           <Link className="btn go" href="/settings/ai">Connect an AI</Link>
         </div>
       )}

@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DAYS } from "@/content/curriculum";
-import { lessonFor } from "@/content/lessons";
+import { LESSON_DAYS, lessonFor } from "@/content/lessons";
 import { PROVIDERS } from "@/lib/ai/providers";
 import { lessonAccess } from "@/lib/lesson/access";
 import { aiSettings } from "@/server/ai";
-import { requireSignIn } from "@/server/auth";
+import { requireUser } from "@/server/user";
 import { Band, Title } from "../../band";
 import { Player } from "./player";
 import type { Names } from "./steps";
@@ -22,7 +22,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function Page(props: Props) {
-  const learners = await requireSignIn();
+  const { learners, user: { room } } = await requireUser();
   const info = await dayOf(props);
   if (!info) notFound();
   const lesson = lessonFor(info.day), access = lessonAccess(info.day, new Date());
@@ -35,10 +35,12 @@ export default async function Page(props: Props) {
       </Band>
     </>
   );
-  const { active } = await aiSettings().view();
+  const { active } = await aiSettings().view(), after = LESSON_DAYS.find((d) => d > info.day);
+  const next = after ? { day: after, opens: lessonAccess(after, new Date()).open ? null : new Date(DAYS[after - 1]!.date).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) } : null;
   return (
     <Player
-      lesson={lesson} title={info.title} cover={info.cover} cliffhanger={info.cliffhanger} trial={access.trial}
+      key={room} room={room}
+      lesson={lesson} title={info.title} cover={info.cover} cliffhanger={info.cliffhanger} trial={access.trial} next={next}
       names={Object.fromEntries(learners.map((l) => [l.seat, l.name])) as Names} tutor={active ? PROVIDERS[active].name : null}
     />
   );

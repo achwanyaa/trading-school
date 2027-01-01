@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [["/", "Home"], ["/tracker", "Tracker"], ["/tutor", "Teach it back"], ["/settings/ai", "AI settings"], ["/profiles", "Profiles"]] as const;
 
-export function Nav() {
+/** `user` is who is learning on this device. */
+export function Nav({ user, canSwitch }: { user: string; canSwitch: boolean }) {
   const here = usePathname();
   return (
     <nav className="nav" aria-label="Main">
@@ -12,6 +13,7 @@ export function Nav() {
         {LINKS.map(([href, text]) => (
           <Link key={href} href={href} aria-current={here === href ? "page" : undefined}>{text}</Link>
         ))}
+        {canSwitch && <Link className="me" href="/who" aria-current={here === "/who" ? "page" : undefined}>{user} <span>Switch</span></Link>}
       </div>
     </nav>
   );
