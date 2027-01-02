@@ -5,8 +5,9 @@ import { lessonFor } from "@/content/lessons";
 import { ledElsewhere, pause, resume, start, timeLeft, wake } from "@/lib/lesson/clock";
 import { cheapestHour, spreadDay } from "@/lib/lesson/hunt";
 import { chartFor, recentMove } from "@/lib/lesson/run";
-import { drawPaper } from "@/lib/lesson/exam";
+import { paperFor } from "@/lib/lesson/exam";
 import { needsOthers, seatsIn, userFrom, usersFrom } from "@/lib/lesson/rooms";
+import { questionsFor } from "@/lib/lesson/share";
 import { emptyState, type LessonState, type SavedRun } from "@/lib/lesson/state";
 import { type ReplaySpec, type Seat, type Step, stepsIn } from "@/lib/lesson/types";
 import { twoAccounts } from "@/app/lesson/[day]/openers";
@@ -50,7 +51,7 @@ const renew = async () => {
 const quizState = (day: number, here: Seat[], wrong: string[] = []): LessonState => {
   const s = emptyState(here);
   for (const step of stepsIn(lessonFor(day)!)) if (step.activity === "quiz") {
-    s.quiz[step.id] = Object.fromEntries(here.map((seat) => [seat, Object.fromEntries(step.questions.map((q) => [q.id, { first: wrong.includes(q.id) ? (q.answer + 1) % q.options.length : q.answer, last: q.answer }]))]));
+    s.quiz[step.id] = Object.fromEntries(here.map((seat) => [seat, Object.fromEntries(questionsFor(step, seat).today.map((q) => [q.id, { first: wrong.includes(q.id) ? (q.answer + 1) % q.options.length : q.answer, last: q.answer }]))]));
   }
   return s;
 };
@@ -132,12 +133,12 @@ describe("before the course", () => {
 });
 
 describe("the first three days", () => {
-  it("Day 1: starts clean, records first answers and journals once, and never opens day 2 early", async () => {
+  it("Day 1: starts clean, records first answers and journals once, and opens day 2 the moment it's done", async () => {
     on("2027-01-01");
     await renew();
     expect((await send("open", { day: 1 })).saved, "the trial isn't carried over").toBeNull();
-    expect((await send("open", { day: 2 })).status).toBe(403);
-    expect((await save(2, emptyState(["a"]))).status).toBe(403);
+    expect((await send("open", { day: 2 })).owed).toEqual({ a: [1], b: [1] });
+    expect(await save(2, emptyState(["a"]))).toMatchObject({ status: 403, error: "One has Day 1 to do first." });
     const s = quizState(1, ["a", "b"], ["d1-q3"]);
     s.quiz["d1-quiz"]!.b!["d1-q3"]!.first = 1;
     s.journal["d1-journal"] = { a: ["Spread surprised me"], b: ["  "] };
@@ -152,6 +153,12 @@ describe("the first three days", () => {
     expect(await send("finish", { day: 1 }), "the first answer may have been lost on the way, so asking again is fine").toEqual({ status: 200, recorded: true, retake: [] });
     expect(await rows("select count(*)::int n from quiz_answers")).toEqual([{ n: 8 }]);
     expect((await send("open", { day: 1 })).finished).toEqual(["a", "b"]);
+
+    // Still 1 January. The date of day 2 is only a plan, but day 3 has to wait for day 2.
+    expect((await send("open", { day: 2 })).owed).toEqual({ a: [], b: [] });
+    expect((await save(2, emptyState(["a", "b"]))).status).toBe(200);
+    expect((await save(3, emptyState(["a", "b"]))).status).toBe(403);
+    await fake.db.exec("delete from lesson_progress where day = 2");
   });
 
   it("Day 2: brings back missed questions, and scores each trade for whoever made it", async () => {
@@ -170,6 +177,11 @@ describe("the first three days", () => {
     on("2027-01-04");
     await renew();
     expect((await send("open", { day: 3 })).missed.a, "answered right on Tuesday").toEqual([]);
+
+    // Over 1,000 wrong rounds since then don't push an old mistake out. The real database stops at 1,000 rows.
+    await fake.db.exec("insert into quiz_answers (learner_id, day, question, choice, correct) select id, 4, 'd4-x:' || n, 0, false from profiles, generate_series(1, 1100) n where seat = 'b'; insert into quiz_answers (learner_id, day, question, choice, correct) select id, 3, 'd2-recall-b1', 1, false from profiles where seat = 'b'");
+    expect((await send("open", { day: 5 })).missed.b.map((q: { id: string }) => q.id)).toEqual(["d2-recall-b1"]);
+    await fake.db.exec("delete from quiz_answers where day = 4 or (day = 3 and question = 'd2-recall-b1')");
   });
 
   it("Day 3 alone: works, then the other can catch up later", async () => {
@@ -329,7 +341,7 @@ describe("a stage test", () => {
   const examOf = (day: number) => stepsIn(lessonFor(day)!).find((s): s is ExamStep => s.activity === "exam")!;
   /** Hands in a paper with this many right answers. */
   const sit = (day: number, s: LessonState, seat: Seat, right: number, signed = true, seed = 5) => {
-    const step = examOf(day), questions = drawPaper(step.bank, step.count, seed);
+    const step = examOf(day), questions = paperFor(step, seat, seed);
     (s.exams[step.id] ??= {})[seat] = { seed, handed: true, signed: signed ? step.signs.map((_, i) => i) : [], answers: Object.fromEntries(questions.map((q, i) => [q.id, i < right ? q.answer : (q.answer + 1) % q.options.length])) };
     return questions;
   };

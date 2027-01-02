@@ -92,10 +92,10 @@ describe("stage tests", () => {
   });
   it("passes at 80% and not below", () => {
     const paper = (right: number) => ({ seed: 5, handed: true, signed: [0], answers: Object.fromEntries(drawPaper(bank, 10, 5).map((q, i) => [q.id, i < right ? 0 : 1])) });
-    expect(markPaper(step, paper(8)).passed).toBe(true);
-    expect(markPaper(step, paper(7)).passed).toBe(false);
-    expect(markPaper(step, undefined).passed).toBe(false);
-    expect(markPaper(step, { ...paper(10), signed: [] }).passed).toBe(false);
-    expect(markPaper(step, { ...paper(10), handed: false }).passed).toBe(false);
+    expect(markPaper(step, "c", paper(8)).passed).toBe(true);
+    expect(markPaper(step, "c", paper(7)).passed).toBe(false);
+    expect(markPaper(step, "c", undefined).passed).toBe(false);
+    expect(markPaper(step, "c", { ...paper(10), signed: [] }).passed).toBe(false);
+    expect(markPaper(step, "c", { ...paper(10), handed: false }).passed).toBe(false);
   });
 });

@@ -74,7 +74,7 @@ export function lesson(day: number, s: Spec): Lesson {
   const id = (key: string) => `d${day}-${key}`, number = (key: string, qs: Question[]) => qs.map((x, i) => ({ ...x, id: id(`${key}${i + 1}`) }));
   const all: Beat[] = [
     ...beats("cold_open", s.open ? [s.open] : [], m.cold_open),
-    ...beats("recall", s.recall.length ? [["Without notes", { id: "recall", activity: "quiz", missed: true, intro: "One tab each. Questions you missed on earlier days are in here too.", questions: number("r", s.recall) }]] : [], m.recall),
+    ...beats("recall", s.recall.length ? [["Without notes", { id: "recall", activity: "quiz", missed: true, intro: "One tab each, with different questions in it. Questions you missed on earlier days are in here too.", questions: number("r", s.recall) }]] : [], m.recall),
     ...middle,
     ...beats("challenge", [s.challenge], m.challenge),
     ...beats("reveal", [s.reveal], m.reveal),

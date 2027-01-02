@@ -85,6 +85,8 @@ export async function fakeSupabase(port = 0) {
     const cols = (query.get("select") ?? "").split(",").filter(Boolean).map(word).join(",");
     const where = [...query].filter(([k]) => !["select", "on_conflict", "columns", "order"].includes(k)).map(([k, v]) => {
       if (/^in\.\([\d,]+\)$/.test(v)) return `${word(k)} in ${v.slice(3)}`;
+      if (/^lt\.\d+$/.test(v)) return `${word(k)} < ${v.slice(3)}`;
+      if (v.startsWith("not.like.")) return `${word(k)} not like ${arg(v.slice(9))}`;
       if (!v.startsWith("eq.")) throw new Fail(400, "stand_in", `Not supported here: ${v}`);
       return `${word(k)} = ${arg(v.slice(3))}`;
     });
@@ -104,7 +106,7 @@ export async function fakeSupabase(port = 0) {
       });
       return run(`select * from public.${fn}(${list.join(", ")})`);
     }
-    let sql = `select ${cols || "*"} from public.${word(table)}${only}${order}`;
+    let sql = `select ${cols || "*"} from public.${word(table)}${only}${order} limit 1000`;
     if (req.method === "PATCH") sql = `update public.${word(table)} set ${names.map((n) => `${n} = ${arg(body[n])}`).join(", ")}${only}${back}`;
     if (req.method === "POST") {
       const merge = String(req.headers.prefer).includes("merge-duplicates") ? ` on conflict (${word(query.get("on_conflict") ?? "name")}) do update set ${names.map((n) => `${n} = excluded.${n}`).join(", ")}` : "";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DATES, DAYS, isRestDay } from "@/content/curriculum";
-import { courseDay, owedBefore, streak } from "@/lib/progress";
+import { courseDay, nextLesson, owedBefore, streak } from "@/lib/progress";
 
 const done = (...d: number[]) => new Set(d);
 const s = (today: number, ...l: Set<number>[]) => streak(l, today, isRestDay);
@@ -34,12 +34,25 @@ describe("missed days", () => {
   });
 });
 
+describe("the next lesson", () => {
+  it("is the first one not done, whatever the date", () => {
+    expect(nextLesson(done(), [1, 2, 3])).toBe(1);
+    expect(nextLesson(done(1, 2, 3, 4, 5, 6), [1, 2, 3, 4, 5, 6, 8])).toBe(8);
+    expect(nextLesson(done(1, 2), [1, 2])).toBeUndefined();
+  });
+});
+
 describe("streaks", () => {
   it("starts at nothing, and today doesn't count against you", () => {
     expect(s(0, done())).toBe(0);
     expect(s(1, done())).toBe(0);
     expect(s(3, done(1, 2))).toBe(2);
     expect(s(3, done(1, 2, 3))).toBe(3);
+  });
+  it("counts lessons done ahead of their date, up to the first gap", () => {
+    expect(s(1, done(1, 2, 3))).toBe(3);
+    expect(s(5, done(1, 2, 3, 4, 5, 6, 8))).toBe(7);
+    expect(s(1, done(1, 2, 3), done(1, 2))).toBe(2);
   });
   it("skips Sunday", () => expect(s(8, done(1, 2, 3, 4, 5, 6, 8))).toBe(7));
   it("forgives one miss a week and breaks on the second", () => {

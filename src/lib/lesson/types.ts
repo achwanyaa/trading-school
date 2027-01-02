@@ -34,8 +34,6 @@ export type ReplaySpec = {
   rules?: RunRules;
   /** The balance must never drop below this. */
   floor?: number;
-  /** Everyone gets the same chart, for duels. */
-  same?: true;
   /** Losing this share of the day’s starting money ends trading for that day. */
   dailyPct?: number;
   /** Falling this far below the starting balance ends the run. */
@@ -53,7 +51,7 @@ export type ChartArt = { points: number[]; perLeg?: number; noise?: number; seed
 
 export type Step = { id: string; title?: string } & (
   | { activity: "explain"; text: string[]; figure?: Figure; after?: string[]; /** Shown as a numbered list of things to do. */ todo?: true; code?: string; table?: string[][]; art?: ChartArt }
-  /** Everyone answers in secret, one round at a time. */
+  /** Short questions, one at a time. Learners take turns, so each question is for one person. */
   | { activity: "rounds"; intro: string[]; set: RoundSet; after?: string[] }
   | { activity: "lab"; intro: string[]; lab: LabId; start?: Record<string, number>; after?: string[] }
   /** Everyone picks one, then they all run on the same luck. */
@@ -64,7 +62,7 @@ export type Step = { id: string; title?: string } & (
   | { activity: "look_back"; intro: string; of: string }
   /** A gate. Anyone below the pass mark does the day again. `bank` is filled in from the days it covers. */
   | { activity: "exam"; intro: string[]; from: number; to: number; count: number; pass: number; bank: Question[]; /** Work done outside the app. Each learner signs for their own. */ signs: string[]; /** Replay trades from this day on: how many, and what share must have kept every rule. */ record?: { from: number; trades: number; kept: number } }
-  | { activity: "quiz"; intro?: string; questions: Question[]; /** Adds questions missed on earlier days. */ missed?: boolean }
+  | { activity: "quiz"; intro?: string; questions: Question[]; /** What one learner gets instead, so two people side by side never share a question. Filled in by index.ts. */ own?: Partial<Record<Seat, Question[]>>; /** Adds questions missed on earlier days. */ missed?: boolean }
   | { activity: "drill"; intro?: string; kinds: DrillKind[]; goal: number }
   | { activity: "catch_the_ai"; ask: string; answers: { big: string; say: string; why: string }[]; right: number }
   /** Everyone commits before the answer shows. */

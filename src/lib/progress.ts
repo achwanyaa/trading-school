@@ -17,6 +17,7 @@ export const owedBefore = (day: number, done: ReadonlySet<number>, lessonDays: r
 /**
  * Finished sessions in a row, counted back from today. Pass one learner for their own streak, or all of them for the shared one.
  * Rest days are skipped. Each learner gets one free miss a week. Today can't break a streak, because it isn't over yet.
+ * Lessons done ahead of their date count too.
  */
 export function streak(learners: ReadonlySet<number>[], today: number, isRest: (day: number) => boolean): number {
   const freeMissUsed = learners.map(() => 0);
@@ -31,5 +32,14 @@ export function streak(learners: ReadonlySet<number>[], today: number, isRest: (
       for (const i of missed) freeMissUsed[i] = week;
     }
   }
+  const last = Math.max(0, ...learners.flatMap((done) => [...done]));
+  for (let day = Math.max(today, 0) + 1; day <= last; day++) {
+    if (isRest(day)) continue;
+    if (!learners.every((done) => done.has(day))) break;
+    count++;
+  }
   return count;
 }
+
+/** The lesson a learner does next: the first one they haven't finished. Undefined once they've done them all. */
+export const nextLesson = (done: ReadonlySet<number>, lessonDays: readonly number[]): number | undefined => lessonDays.find((d) => !done.has(d));

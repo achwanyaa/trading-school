@@ -1,7 +1,7 @@
 import { card, cards, drill, explain, lesson, q, todo } from "./build";
 
 export const day068 = lesson(68, {
-  open: ["Tough or soft?", explain("rules", "Eight statements", ["You’ll read eight short statements. Vote in secret: tough, soft or balanced.", "They’re written for practice, in the style of real ones, so you can’t look up what happened next. If you’re stuck, ask: what are they more worried about, prices or jobs?"])],
+  open: ["Tough or soft?", explain("rules", "Eight statements", ["You’ll read eight short statements. For each one, decide: tough, soft or balanced.", "They’re written for practice, in the style of real ones, so you can’t look up what happened next. If you’re stuck, ask: what are they more worried about, prices or jobs?"])],
   recall: [
     q("“Risks to employment have risen” is…", ["tough", "soft"], 1, "They may want to help the economy."),
     q("A sentence about “further increases” has disappeared since last time. That’s…", ["tougher", "softer", "nothing"], 1, "They’ve stopped promising more."),
@@ -17,7 +17,7 @@ export const day068 = lesson(68, {
     card("“We left rates unchanged. Two members voted to raise.”", 0, "The vote was closer than people thought."),
     card("“The recent rise in prices is expected to be temporary.”", 1, "They don’t plan to react to it."),
     card("“Lower energy prices have reduced inflation, but services inflation is persistent. Growth is in line with forecasts.”", 2, "One soft point, one tough one, and nothing new on growth."),
-  ], "On which one were you most divided? That’s where a real market would have jumped both ways."), todo("real", "One real statement each", ["Each of you picks a different bank and opens its latest statement.", "Read the two most important sentences to the others, without saying which bank it is.", "They vote tough, soft or balanced. Then check how news reports described it."])],
+  ], "Which one was hardest to call? That’s where a real market would have jumped both ways."), todo("real", "One real statement each", ["Each of you picks a different bank and opens its latest statement.", "Read the two most important sentences to the others, without saying which bank it is.", "They vote tough, soft or balanced. Then check how news reports described it."])],
   reveal: ["Now say what happens next week", explain("next", "From reading to thinking", ["You can read a statement. Tomorrow you’ll put it all together in writing: what drives your pair, and what would prove you wrong."])],
   journal: ["Which phrase fooled you, and why?"],
   tutor: ["judging whether a central bank statement is tough, soft or balanced, by asking whether it worries more about prices or jobs and what changed since last time.", "How did you decide on the hardest one?", "How can a rate rise come with a soft message?", "What would a balanced statement do to the price?"],

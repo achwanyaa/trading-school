@@ -8,7 +8,7 @@ export const day054 = lesson(54, {
     q("Your partner says “it’s about to fly!” What do you do?", ["Enter quickly", "Read your four lines", "Increase the size"], 1, "Their excitement isn’t in your rulebook."),
   ],
   practice: [["Warm up", drill("warm", ["lot_size", "r_multiple", "stop_side"], "Sharp sums, calm hands.", 10)]],
-  challenge: ["Ghost race", replay("race", "Fifteen trades against yourself", ["Same chart for everyone. The winner isn’t whoever makes the most. It’s whoever finishes closest to their own ghost.", "A gap of zero means you kept every rule."], { seed: 5454, trades: 15, same: true, rules: OWN_RULES, minutes: 15 })],
+  challenge: ["Ghost race", replay("race", "Fifteen trades against yourself", ["Each of you has your own chart. The winner isn’t whoever makes the most. It’s whoever finishes closest to their own ghost.", "A gap of zero means you kept every rule."], { seed: 5454, trades: 15, rules: OWN_RULES, minutes: 15 })],
   reveal: ["The price tag", results("results", "race", ["Smallest gap wins, whichever side of the ghost you’re on.", "If you beat your ghost by breaking rules, be careful. That’s the lesson people pay the most for."], true)],
   journal: ["What was your gap, and which broken rule made most of it?"],
   tutor: ["the ghost account: the same trades with every rule kept; the gap is the cost of broken rules, and beating your ghost by breaking rules is luck.", "What would your ghost have done differently?", "Why is beating your ghost not good news?", "Which rule cost you the most?"],

@@ -1,4 +1,4 @@
-// Endless practice questions. The app works out every answer; the learner has to spot the sensible one.
+// Practice questions, made up as needed. The app works out every answer; the learner has to spot the sensible one.
 import { formatMoney } from "../engine/money";
 import { rng } from "../market/simulate";
 import { LATER } from "./drills-later";
@@ -117,4 +117,16 @@ export function drillQuestion(kinds: readonly DrillKind[], seed: number, n: numb
     [options[i], options[j]] = [options[j]!, options[i]!];
   }
   return { q: made.q, options, answer: options.indexOf(made.right), why: made.why };
+}
+
+/** All the questions of one drill, with none asked twice. The same seed always gives the same list. */
+export function drillSet(kinds: readonly DrillKind[], seed: number, count: number): DrillQuestion[] {
+  const asked = new Set<string>();
+  return Array.from({ length: count }, (_, n) => {
+    let question = drillQuestion(kinds, seed, n);
+    // Steps that are a multiple of the number of kinds keep the kinds in turn. It gives up if a kind really has run out.
+    for (let again = 1; asked.has(question.q) && again <= 200; again++) question = drillQuestion(kinds, seed, n + again * 1000 * kinds.length);
+    asked.add(question.q);
+    return question;
+  });
 }

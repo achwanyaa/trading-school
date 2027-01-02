@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { LESSON_DAYS, lessonFor, questionById } from "@/content/lessons";
 import { owedBefore } from "@/lib/progress";
-import { lessonAccess } from "@/lib/lesson/access";
+import { isTrial } from "@/lib/lesson/access";
 import { chartFor, grade } from "@/lib/lesson/run";
 import { markPaper } from "@/lib/lesson/exam";
 import type { Room } from "@/lib/lesson/rooms";
@@ -22,9 +22,7 @@ export type OpenedLesson = { saved: SavedLesson | null; missed: Each<Question[]>
 export function openDay(day: number): { lesson: Lesson; trial: boolean } {
   const lesson = lessonFor(day);
   if (!lesson) throw new Refusal("This lesson isn't written yet.", 404);
-  const access = lessonAccess(day, new Date());
-  if (!access.open) throw new Refusal(access.why, 403);
-  return { lesson, trial: access.trial };
+  return { lesson, trial: isTrial(new Date()) };
 }
 
 async function savedLesson(day: number, trial: boolean, room: Room): Promise<SavedLesson | null> {
@@ -42,7 +40,7 @@ export async function finishedDays(): Promise<(learnerId: string) => Set<number>
   return (id) => new Set(data.filter((s) => s.learner_id === id && s.finished_at).map((s) => s.day as number));
 }
 
-/** Anyone who missed a day does it before joining a later one. The screen says so too, but this is what enforces it. */
+/** Lessons are done in order, however fast. The screen says so too, but this is what enforces it. */
 async function inOrder(day: number, here: Seat[]) {
   const [done, learners] = await Promise.all([finishedDays(), signedIn()]);
   for (const l of learners!) {
@@ -61,13 +59,16 @@ export async function openLesson(day: number, room: Room = "all"): Promise<Opene
   const [saved, sessions, answers] = await Promise.all([
     savedLesson(day, trial, room),
     finishedDays(),
-    // Newest first, because the database hands back 1,000 rows at most.
-    db.from("quiz_answers").select("learner_id,day,question,correct").order("day", { ascending: false }),
+    // The database hands back 1,000 rows at most, so ask for one learner at a time, newest first. Rounds have a colon in their key and never come back for review.
+    Promise.all(learners.map(async ({ id }) => {
+      const { data, error } = await db.from("quiz_answers").select("day,question,correct").eq("learner_id", id).lt("day", day).not("question", "like", "%:%").order("day", { ascending: false });
+      if (error) throw new Error(`Couldn't read progress: ${error.message}`);
+      return [id, data as { day: number; question: string; correct: boolean }[]] as const;
+    })).then((list) => new Map(list)),
   ]);
-  if (answers.error) throw new Error(`Couldn't read progress: ${answers.error.message}`);
   const missed = ({ id }: Learner): Question[] => {
     const last = new Map<string, { day: number; correct: boolean }>();
-    for (const a of answers.data!) if (a.learner_id === id && a.day < day && (last.get(a.question)?.day ?? 0) < a.day) last.set(a.question, a);
+    for (const a of answers.get(id)!) if ((last.get(a.question)?.day ?? 0) < a.day) last.set(a.question, a);
     return [...last].filter(([, a]) => !a.correct).flatMap(([q]) => questionById(q) ?? []).slice(0, MOST_MISSED);
   };
   const back = stepsIn(lesson).flatMap((s) => (s.activity === "look_back" ? [s.of] : [])), written: OpenedLesson["written"] = {};
@@ -119,7 +120,7 @@ export type Finished = { recorded: boolean; /** Anyone below the pass mark. Noth
 
 /** What still stands between a learner and passing. An empty list is a pass. `today` is the rule checks of the trades just made. */
 async function stillToDo(exam: ExamStep, state: LessonState, seat: Seat, learner: string, day: number, trial: boolean, today: Checks[]): Promise<string[]> {
-  const m = markPaper(exam, state.exams[exam.id]?.[seat]), why = m.quiz ? [] : [`${m.pct}% on the paper, and the pass mark is ${exam.pass}%.`];
+  const m = markPaper(exam, seat, state.exams[exam.id]?.[seat]), why = m.quiz ? [] : [`${m.pct}% on the paper, and the pass mark is ${exam.pass}%.`];
   if (m.unsigned.length) why.push(`Not signed yet: ${m.unsigned.join(" ")}`);
   if (!exam.record || trial) return why;
   const { from, trades, kept } = exam.record, db = adminClient();
@@ -173,7 +174,7 @@ export function recordsFor(lesson: Lesson, state: LessonState, learners: Learner
       }
       if (step.activity === "exam") {
         const paper = state.exams[step.id]?.[seat];
-        for (const q of markPaper(step, paper).questions) { const choice = paper!.answers[q.id]; if (choice !== undefined) answers.push({ learner_id: idOf(seat), question: q.id, choice, correct: choice === q.answer }); }
+        for (const q of markPaper(step, seat, paper).questions) { const choice = paper!.answers[q.id]; if (choice !== undefined) answers.push({ learner_id: idOf(seat), question: q.id, choice, correct: choice === q.answer }); }
       }
       if (step.activity === "rounds") for (let n = 0; n < roundCount(step.set); n++) {
         const key = roundKey(step.id, n), choice = state.picks[key]?.[seat];

@@ -4,6 +4,7 @@ import { dayOfQuestion, markPaper } from "@/lib/lesson/exam";
 import { labOf, labStart, runContest } from "@/lib/lesson/labs";
 import { judgeLevel, levelsChart } from "@/lib/lesson/levels";
 import { roundCount, roundKey, roundOf } from "@/lib/lesson/rounds";
+import { turnOf, turnsOf } from "@/lib/lesson/share";
 import type { Each } from "@/lib/lesson/state";
 import type { ChartArt, Seat, Step } from "@/lib/lesson/types";
 import { shape } from "@/lib/market/shape";
@@ -25,23 +26,25 @@ export function Art({ art }: { art: ChartArt }) {
 
 export function Rounds({ step, state, update, names }: StepProps<StepOf<"rounds">>) {
   const total = roundCount(step.set), place = state.drills[step.id]?.n ?? 0, n = Math.min(place, total - 1), round = useMemo(() => roundOf(step.set, n), [step, n]);
-  const right = (s: Seat) => Array.from({ length: total }, (_, i) => i).filter((i) => state.picks[roundKey(step.id, i)]?.[s] === roundOf(step.set, i).answer && (i < place || allPicked(state, roundKey(step.id, i)))).length;
   if (place >= total) {
-    const scores = state.here.map((s) => ({ s, n: right(s) })), top = Math.max(...scores.map((x) => x.n)), best = scores.filter((x) => x.n === top);
+    const scores = state.here.map((s) => { const mine = turnsOf(state.here, step.id, total, s); return { s, of: mine.length, n: mine.filter((i) => state.picks[roundKey(step.id, i)]?.[s] === roundOf(step.set, i).answer).length }; });
+    const share = (x: { n: number; of: number }) => (x.of ? x.n / x.of : 0), top = Math.max(...scores.map(share)), best = scores.filter((x) => share(x) === top);
     const model = Array.from({ length: total }, (_, i) => roundOf(step.set, i)).filter((r) => r.model !== undefined && r.model === r.answer).length, hasModel = roundOf(step.set, 0).model !== undefined;
     return (
       <>
-        <div className="nums" role="status">{scores.map((x) => <div key={x.s}>{names[x.s]}<b>{x.n} / {total}</b></div>)}{hasModel && <div>The model<b>{model} / {total}</b></div>}</div>
+        <div className="nums" role="status">{scores.map((x) => <div key={x.s}>{names[x.s]}<b>{x.n} / {x.of}</b></div>)}{hasModel && <div>The model<b>{model} / {total}</b></div>}</div>
         {state.here.length > 1 && <p className="after"><b>{best.length === 1 ? `${names[best[0]!.s]} wins this one.` : `${list(best.map((x) => names[x.s]))} are level.`}</b></p>}
         {step.after && <Text lines={step.after} />}
       </>
     );
   }
+  // Only the person whose turn it is answers, so there's nothing to copy.
+  const turn = turnOf(state.here, step.id, n), solo = { ...state, here: [turn] };
   return (
     <>
-      {n === 0 && !allPicked(state, roundKey(step.id, 0)) && <Text lines={step.intro} />}
-      <p className="tag">Round {n + 1} of {total}</p>
-      <OneRound key={n} round={round} id={roundKey(step.id, n)} {...{ state, update, names }} last={n === total - 1} onNext={() => update((s) => ({ ...s, drills: { ...s.drills, [step.id]: { n: n + 1, right: 0, choice: null } } }))} />
+      {n === 0 && !allPicked(solo, roundKey(step.id, 0)) && <><Text lines={step.intro} />{state.here.length > 1 && <p>You take turns, so every question is for one of you. The other can only watch until it’s answered.</p>}</>}
+      <p className="tag">{state.here.length > 1 && `${names[turn]}’s turn. `}{n + 1} of {total}</p>
+      <OneRound key={n} round={round} id={roundKey(step.id, n)} {...{ state: solo, update, names }} last={n === total - 1} onNext={() => update((s) => ({ ...s, drills: { ...s.drills, [step.id]: { n: n + 1, right: 0, choice: null } } }))} />
     </>
   );
 }
@@ -58,7 +61,7 @@ function OneRound({ round, id, last, onNext, ...p }: { round: ReturnType<typeof 
       {round.curves && <Curves lines={round.curves.lines} unit={round.curves.unit} label="A simulated record" />}
       <Commit id={id} options={round.options} right={round.answer} {...p} />
       {open && <div role="status"><p><b>{round.options[round.answer]}.</b> {round.why}</p></div>}
-      <div className="row">{r.button}{open && <button className={r.over || !c ? "go" : undefined} onClick={onNext}>{last ? "See the scores" : "Next round"}</button>}</div>
+      <div className="row">{r.button}{open && <button className={r.over || !c ? "go" : undefined} onClick={onNext}>{last ? "See the scores" : "Next one"}</button>}</div>
     </>
   );
 }
@@ -121,7 +124,7 @@ export function Levels({ step, state, update, names }: StepProps<StepOf<"levels"
           {r.over && <div role="status"><ul>{state.here.map((s) => { const said = mine(s).marks.map((m) => judgeLevel(candles, stopAt, m)); return <li key={s}><b>{names[s]}: {said.filter((x) => x === "held").length} of {said.length} held.</b> {said.map((x, i) => `Level ${i + 1} ${SAID[x]}.`).join(" ")}</li>; })}</ul><p>Held means price came to the level and moved 10 pips away before closing 5 pips past it.</p></div>}
         </>
       ) : !turn ? (
-        <div className="row"><p><b>{names[next!]}’s turn.</b> Everyone else looks away.</p><button className="go" onClick={() => setSeenBy(next!)}>I’m {names[next!]}</button></div>
+        <div className="row"><p><b>{names[next!]}’s turn.</b> Everyone else looks away.</p><button className="go" onClick={() => { setAt((low + high) / 2); setSeenBy(next!); }}>I’m {names[next!]}</button></div>
       ) : (
         <div className="ticket">
           <p role="status"><b>{names[turn]}:</b> {mine(turn).marks.length} of {step.count} levels marked.</p>
@@ -168,7 +171,7 @@ export function Exam({ step, state, update, names }: StepProps<StepOf<"exam">>) 
         {(seat) => {
           const paper = state.exams[step.id]?.[seat], set = (f: (p: NonNullable<typeof paper>) => NonNullable<typeof paper>) => update((s) => ({ ...s, exams: { ...s.exams, [step.id]: { ...s.exams[step.id], [seat]: f(s.exams[step.id]?.[seat] ?? { seed: 1 + Math.floor(Math.random() * 90_000), answers: {}, handed: false, signed: [] }) } } }));
           if (!paper) return <button className="go after" onClick={() => set((p) => p)}>Start {names[seat]}’s paper</button>;
-          const { questions, right, pct, quiz: passed } = markPaper(step, paper), left = questions.filter((q) => paper.answers[q.id] === undefined).length, wrong = questions.filter((q) => paper.answers[q.id] !== q.answer);
+          const { questions, right, pct, quiz: passed } = markPaper(step, seat, paper), left = questions.filter((q) => paper.answers[q.id] === undefined).length, wrong = questions.filter((q) => paper.answers[q.id] !== q.answer);
           return (
             <>
               {paper.handed && <div role="status" className="after"><p className="huge">{pct}%</p><p><b>{passed ? "Paper passed." : "Not passed yet."}</b> {right} of {questions.length} right.{!passed && ` Finish today, then go back over ${list([...new Set(wrong.map((q) => dayOfQuestion(q.id)))].sort((a, b) => a - b).map((d) => `Day ${d}`))} and take it again.`}</p></div>}

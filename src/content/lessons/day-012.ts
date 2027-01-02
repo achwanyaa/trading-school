@@ -22,7 +22,7 @@ export const day012 = lesson(12, {
     card("Price is 1.2500. Your rule says sell only after 1.2470 breaks.", 2, "Selling lower than now, as proof, is a sell stop."),
     card("Big news in two minutes, and your rulebook says nothing about news.", 3, "Outside the rulebook means no trade."),
   ], "Whoever came last explains the trickiest one to the others."),
-    replay("mixed", "Now place them", ["Six trades on the same chart for everyone. Use at least one limit and one stop order."], { seed: 1212, trades: 6, waiting: true, same: true, count: 700 })],
+    replay("mixed", "Now place them", ["Six trades each, on your own chart. Use at least one limit and one stop order."], { seed: 1212, trades: 6, waiting: true, count: 700 })],
   reveal: ["The trickiest one", results("results", "mixed", ["Look at the same moment on each of your charts. Who waited for a better price, and who waited for proof?", "Pick the question that split you. Whoever got it wrong explains it now."])],
   journal: ["Which situation still makes you hesitate?"],
   tutor: ["choosing between market, limit and stop orders, and when no order is the right one: no stop, no setup, wide spread, news outside the rulebook, or adding to a loser.", "When is no order the best order?", "When would you give up a better price for certainty?", "What’s wrong with buying more of a losing trade?"],

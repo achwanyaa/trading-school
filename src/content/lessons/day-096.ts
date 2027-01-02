@@ -1,7 +1,7 @@
 import { card, cards, drill, explain, lesson, q } from "./build";
 
 export const day096 = lesson(96, {
-  open: ["Find the lie", explain("rules", "Five impressive reports", ["Each report has one planted mistake. Vote in secret, then explain. A point for the right answer, and one more if your explanation convinces the others."])],
+  open: ["Find the lie", explain("rules", "Five impressive reports", ["Each report has one planted mistake. Find it, then explain it. A point for the right answer, and one more if your explanation convinces the others."])],
   recall: [
     q("What should you read first in a report?", ["Profit", "Number of trades"], 1, "Boring numbers first."),
     q("The AI’s code gives a 95% win rate. You suspect…", ["genius", "a bug"], 1, "Check trades by hand."),

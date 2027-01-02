@@ -14,7 +14,7 @@ export const day011 = lesson(11, {
   ],
   practice: [
     ["Find your way", quiz("find", "Quick check", [q("You want to see why an order was refused. Where do you look?", ["Market Watch", "The Journal", "The Specification"], 1, "The Journal lists every request and the answer."), q("Where do you see the commission and swap on a closed trade?", ["History", "New Order", "Market Watch"], 0, "History keeps them in their own columns."), q("Where do you find the contract size of gold?", ["The Journal", "Right-click XAUUSD, then Specification", "The Trade tab"], 1, "It also shows the smallest size, the swap and the stop distance.")])],
-    ["Honest or not?", cards("scam", "Eight messages. Fair, or walk away?", "Decide in secret, then compare reasons.", ["Fair enough", "Walk away"], [
+    ["Honest or not?", cards("scam", "Eight messages. Fair, or walk away?", "Decide, and say which words gave it away.", ["Fair enough", "Walk away"], [
       card("“You may lose all the money you deposit. Most retail accounts lose money.”", 0, "That’s a normal risk warning, and it’s true."),
       card("“To withdraw, first pay a 15% tax to our agent.”", 1, "A real broker never asks you to send money to get your money."),
       card("“Our spread on EUR/USD averages 1.1 pips, with no commission.”", 0, "It’s a clear price, and you can check it on a demo account."),

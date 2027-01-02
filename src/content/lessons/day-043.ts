@@ -12,7 +12,7 @@ export const day043 = lesson(43, {
     ["Fair examples", explain("fair", "Collect the bad ones too", ["It’s easy to scroll back and find ten beautiful examples. Your eye skips the ones that failed.", "Go through the chart from left to right, one day at a time, and write down every time the pattern appeared. The ugly ones are the most useful."], { after: "Finding only the good ones is called cherry-picking. It’s the most common way people fool themselves." })],
   ],
   practice: [
-    ["Narrow or vague?", cards("narrow", "Would two people find the same trades?", "Vote, then argue.", ["Narrow enough", "Too vague"], [
+    ["Narrow or vague?", cards("narrow", "Would two people find the same trades?", "Decide, then see if anyone disagrees.", ["Narrow enough", "Too vague"], [
       card("EUR/USD, 11 am to 1 pm, first 15-minute close outside the Asian range.", 0, "Market, time and pattern are all there."),
       card("Any pair that’s trending nicely.", 1, "What’s nicely?"),
       card("Gold, New York hours, price returning to yesterday’s high.", 0, "Clear place, time and market. The entry still needs work."),

@@ -1,4 +1,4 @@
-import { type Lesson, type Question, stepsIn } from "@/lib/lesson/types";
+import { type Lesson, type Question, type Step, stepsIn } from "@/lib/lesson/types";
 import { day001 } from "./day-001";
 import { day002 } from "./day-002";
 import { day003 } from "./day-003";
@@ -156,6 +156,7 @@ import { day179 } from "./day-179";
 import { day180 } from "./day-180";
 import { day181 } from "./day-181";
 import { day182 } from "./day-182";
+import { SECOND } from "./second-set";
 
 /** One file per day. The player is the same for all of them. */
 const LESSONS: Record<number, Lesson> = Object.fromEntries([
@@ -178,11 +179,25 @@ const LESSONS: Record<number, Lesson> = Object.fromEntries([
 export const LESSON_DAYS = Object.keys(LESSONS).map(Number);
 export const lessonFor = (day: number): Lesson | undefined => LESSONS[day];
 
-const QUESTIONS = new Map<string, Question>();
-for (const lesson of Object.values(LESSONS)) for (const s of stepsIn(lesson)) if (s.activity === "quiz") for (const q of s.questions) QUESTIONS.set(q.id, q);
+type Quiz = Extract<Step, { activity: "quiz" }>;
+const quizzes = LESSON_DAYS.flatMap((d) => stepsIn(LESSONS[d]!)).filter((s): s is Quiz => s.activity === "quiz");
+/** The other version of a quiz, if it has one. */
+const second = (s: Quiz): Question[] => (SECOND[s.id] ?? []).map(([q, options, why], i) => ({ id: `${s.id}-b${i + 1}`, q, options: options.map((o) => o.replace(/^\*/, "")), answer: options.findIndex((o) => o.startsWith("*")), why }));
+const allOf = new Map(quizzes.map((s) => [s.id, [...s.questions, ...second(s)]]));
+
+const QUESTIONS = new Map([...allOf.values()].flat().map((q) => [q.id, q]));
 export const questionById = (id: string) => QUESTIONS.get(id);
 
 // Tests ask about the days they cover, so their questions are collected from those lessons.
 for (const lesson of Object.values(LESSONS)) for (const s of stepsIn(lesson)) if (s.activity === "exam") {
-  s.bank = LESSON_DAYS.filter((d) => d >= s.from && d <= s.to).flatMap((d) => stepsIn(LESSONS[d]!)).flatMap((x) => (x.activity === "quiz" ? x.questions : []));
+  s.bank = LESSON_DAYS.filter((d) => d >= s.from && d <= s.to).flatMap((d) => stepsIn(LESSONS[d]!)).flatMap((x) => allOf.get(x.id) ?? []);
 }
+
+// Seats a and b sit side by side, so each gets different questions. Seat c learns alone and always gets the first version.
+for (const s of quizzes) if (!s.missed && SECOND[s.id]) s.own = { b: second(s) };
+/** For the warm-up there's no second version after the first few days. One of them gets what the other had this many lessons ago, and they swap every day. Keep it even, or someone gets the same questions twice. */
+const LATER_BY = 4;
+quizzes.filter((s) => s.missed).forEach((s, i, all) => {
+  const other = all[i - LATER_BY]?.questions ?? second(s);
+  if (other.length) s.own = { [i % 2 ? "a" : "b"]: other };
+});

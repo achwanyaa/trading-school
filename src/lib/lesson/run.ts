@@ -27,7 +27,7 @@ export type Graded = {
 };
 
 export function chartFor(run: ReplaySpec, seat: Seat | null, attempt: number): Candle[] {
-  return simulate({ ...run.chart, seed: run.chart.seed + (seat && !run.same ? OWN_CHART[seat] : 0) + attempt * 100_000 });
+  return simulate({ ...run.chart, seed: run.chart.seed + (seat ? OWN_CHART[seat] : 0) + attempt * 100_000 });
 }
 
 /** A shared run is split into equal turns: 10 and 10 for two learners, 7, 7 and 6 for three. The next person along is the risk manager. */

@@ -7,6 +7,8 @@ Full brief: `docs/HANDOFF.md`. Days: `docs/curriculum.json`. Look, wording and L
 - Reward decisions, not profit. Show the score first, then the money. Money never adds points.
 - Teach maths for understanding; an AI does the calculating.
 - Demo only until week 18. Tests are gates: dates move, tests don't.
+- Lessons open in order, not by date. Finish one and the next opens at once; the dates are only a plan.
+- People who share a laptop never get the same question, so they can't copy. Quizzes have a second version in `second-set.ts`; drills and rounds take turns (`src/lib/lesson/share.ts`). Practice has a fixed number of questions, then stops.
 - One shared sign-in, a profile for each learner. There are three. Two learn together; the one in seat c takes every lesson alone, at any time (`src/lib/lesson/rooms.ts`). So there are two users under the login, the pair and the solo learner, picked at `/who`; neither ever waits for the other. Progress and scores are kept per profile. (Replaces the two logins in HANDOFF.)
 - The app never places real trades and never stores a trading password.
 - Separate from the owner's company: don't use its code, database, Supabase projects or repos.
@@ -33,7 +35,7 @@ Full brief: `docs/HANDOFF.md`. Days: `docs/curriculum.json`. Look, wording and L
 - Label simulated prices as simulated. Show missing or delayed data honestly.
 
 ## Working here
-- Each lesson is one file, `src/content/lessons/day-NNN.ts`. Never change a step or question id once it has been taught; saved answers point to it.
+- Each lesson is one file, `src/content/lessons/day-NNN.ts`. Never change a step or question id once it has been taught; saved answers point to it. A new quiz needs as many questions under its id in `second-set.ts`.
 - `npm run setup` once, then `npm run dev`. Check with `npm test` and `npm run typecheck`.
 - `.env.setup` holds the owner's Supabase access token. Never open or print it; scripts read it. Check it with `node scripts/supabase-check.mjs`.
 - Vercel uploads ignore `.gitignore`; `.vercelignore` keeps private files out. Before every deploy, run `vercel deploy --dry` and check the file list. Project `trading-school` lives in the personal account, not the company one.

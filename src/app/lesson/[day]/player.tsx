@@ -10,7 +10,7 @@ import { postJson } from "../../post";
 import { type Names, StepView } from "./steps";
 import { useLesson } from "./use-lesson";
 
-type Props = { lesson: Lesson; room: Room; title: string; cover: string; cliffhanger: string | null; trial: boolean; /** The lesson after this one. `opens` is its date, or null if it's open already. */ next: { day: number; opens: string | null } | null; names: Names; tutor: string | null };
+type Props = { lesson: Lesson; room: Room; title: string; cover: string; cliffhanger: string | null; trial: boolean; /** The lesson after this one. */ next: number | null; names: Names; tutor: string | null };
 
 export function Player({ lesson, room, title, cover, cliffhanger, trial, next, names, tutor }: Props) {
   const L = useLesson(lesson, room);
@@ -112,14 +112,14 @@ function Door({ lesson, room, title, cover, cliffhanger, trial, next, names, don
     <>
       <header className="band yel"><div className="in">
         {trial && <p className="tag">Trial run. Nothing here counts towards your scores.</p>}
-        <h1>{done ? "That’s today done" : title}</h1>
+        <h1>{done ? `Day ${lesson.day} done` : title}</h1>
         <p>{done ? (cliffhanger ?? "See you next time.") : `Day ${lesson.day}. ${cover}.`}</p>
       </div></header>
       {done && (
         <section className="band"><div className="in">
           {retake.map((r) => <p key={r.seat}><b>{names[r.seat]} hasn’t passed yet.</b> {r.why.join(" ")} That’s what a test is for. Go back over the weak days, then take it again. The next lesson opens once it’s passed.</p>)}
-          {next?.opens && <p>Day {next.day} opens on <b>{next.opens}</b>.</p>}
-          <div className="row">{next && !next.opens && !left.length && <Link className="btn go" href={`/lesson/${next.day}`}>Go on to Day {next.day}</Link>}<Link className="btn go" href="/">See your scores</Link><button onClick={onLook}>Look back through the lesson</button></div>
+          {next && !trial && seats.some((s) => finished.includes(s)) && <p>Day {next} is open now. Go straight on, or come back to it whenever you like.</p>}
+          <div className="row">{next && !trial && seats.some((s) => finished.includes(s)) && <Link className="btn go" href={`/lesson/${next}`}>Go on to Day {next}</Link>}<Link className="btn" href="/">See your scores</Link><button onClick={onLook}>Look back through the lesson</button></div>
         </div></section>
       )}
       {left.length > 0 && (

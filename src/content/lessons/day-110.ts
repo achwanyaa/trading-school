@@ -1,7 +1,7 @@
 import { explain, lesson, q, rounds, todo } from "./build";
 
 export const day110 = lesson(110, {
-  open: ["Did a human beat it?", explain("rules", "The range duel", ["Everyone forecasts the size of tomorrow’s candle, and so does a simple model that only knows recent days. Same charts, secret votes.", "The model never gets tired and never has a feeling."])],
+  open: ["Did a human beat it?", explain("rules", "The range duel", ["You forecast the size of tomorrow’s candle, and so does a simple model that only knows recent days. Take turns on the charts. The model does all of them, so compare the share you got right.", "The model never gets tired and never has a feeling."])],
   recall: [
     q("ATR doubles. To keep the same risk, your size…", ["halves", "doubles"], 0, "Bigger moves, smaller size."),
     q("Volatility sizing turns a losing system into…", ["a winner", "a smoother loser"], 1, "It isn’t an edge."),

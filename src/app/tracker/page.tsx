@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DATES, DAYS } from "@/content/curriculum";
 import { LESSON_DAYS } from "@/content/lessons";
-import { courseDay, owedBefore } from "@/lib/progress";
+import { courseDay, nairobiDate, nextLesson } from "@/lib/progress";
 import { finishedDays } from "@/server/lesson";
 import { requireUser } from "@/server/user";
 import { Band, Title } from "../band";
@@ -12,22 +12,21 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { w
 
 export default async function Page() {
   const { learners, user } = await requireUser(), done = await finishedDays();
-  const today = courseDay(new Date(), DATES), due = LESSON_DAYS.filter((d) => d <= today);
-  const people = learners.map((l) => {
-    const mine = done(l.id);
-    return { l, mine, next: owedBefore(today + 1, mine, LESSON_DAYS)[0], count: due.filter((d) => mine.has(d)).length };
-  });
-  const weeks = [...new Set(due.map((d) => DAYS[d - 1]!.week))].reverse();
+  const today = courseDay(new Date(), DATES), date = nairobiDate(new Date()), planned = LESSON_DAYS.filter((d) => d <= today).length;
+  const people = learners.map((l) => { const mine = done(l.id); return { l, mine, next: nextLesson(mine, LESSON_DAYS), ahead: mine.size - planned }; });
+  // Everything that's planned by now, plus whatever anyone has reached early.
+  const furthest = Math.max(today, ...people.flatMap((p) => [...p.mine, p.next ?? 0])), shown = LESSON_DAYS.filter((d) => d <= furthest);
+  const weeks = [...new Set(shown.map((d) => DAYS[d - 1]!.week))].reverse();
   return (
     <>
-      <Title title="Who’s done what">Miss a day and it waits for you. Nobody else has to wait.</Title>
+      <Title title="Who’s done what">Miss a day and it waits for you. Got more time? Go ahead. Nobody has to wait for anyone.</Title>
       <Band>
         <ul className="two">
-          {people.map(({ l, next, count }) => (
+          {people.map(({ l, next, mine, ahead }) => (
             <li key={l.id}>
               <h2>{l.name}</h2>
-              <p><b>{count} of {due.length}</b> lessons done so far.</p>
-              <p>{next ? <>Next: {user.seats.includes(l.seat) ? <Link href={`/lesson/${next}`}>Day {next}, {DAYS[next - 1]!.title}</Link> : `Day ${next}, ${DAYS[next - 1]!.title}`}</> : due.length ? "All caught up." : `Day 1 is ${shortDate(DATES[0]!)}.`}</p>
+              <p><b>{mine.size} of {LESSON_DAYS.length}</b> lessons done. {ahead > 0 ? `${ahead} ahead of the plan.` : ahead < -1 ? `${-ahead} behind the plan.` : "Right on plan."}</p>
+              <p>{next ? <>Next: {user.seats.includes(l.seat) ? <Link href={`/lesson/${next}`}>Day {next}, {DAYS[next - 1]!.title}</Link> : `Day ${next}, ${DAYS[next - 1]!.title}`}</> : "Every lesson done."}</p>
             </li>
           ))}
         </ul>
@@ -36,11 +35,11 @@ export default async function Page() {
             <caption>Week {w}</caption>
             <thead><tr><th scope="col">Day</th>{people.map(({ l }) => <th scope="col" key={l.id}>{l.name}</th>)}</tr></thead>
             <tbody>
-              {due.filter((d) => DAYS[d - 1]!.week === w).map((d) => (
+              {shown.filter((d) => DAYS[d - 1]!.week === w).map((d) => (
                 <tr key={d}>
                   <th scope="row"><Link href={`/lesson/${d}`}>{d}. {DAYS[d - 1]!.title}</Link><small>{shortDate(DAYS[d - 1]!.date)}</small></th>
                   {people.map(({ l, mine, next }) => (
-                    <td key={l.id} className={mine.has(d) ? "yes" : d < today ? "miss" : undefined}>{mine.has(d) ? "✓ Done" : d === today ? "Today" : d === next ? "Do this next" : "Missed"}</td>
+                    <td key={l.id} className={mine.has(d) ? "yes" : DATES[d - 1]! < date ? "miss" : undefined}>{mine.has(d) ? "✓ Done" : d === next ? "Do this next" : DATES[d - 1]! < date ? "Missed" : DATES[d - 1] === date ? "Today" : "Later"}</td>
                   ))}
                 </tr>
               ))}

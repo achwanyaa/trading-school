@@ -25,4 +25,4 @@ export const userFrom = (users: User[], picked: unknown): User | null => users.f
 
 const NEEDS_OTHERS = /take turns|each other|(each|one|both|all|two|whoever) of you|someone else|the others\b|partner|whoever|everyone else/i;
 /** Whether a part asks for a second person, so someone on their own can be told what to do instead. */
-export const needsOthers = (beat: Lesson["beats"][number]) => NEEDS_OTHERS.test(JSON.stringify(beat.steps));
+export const needsOthers = (beat: Lesson["beats"][number]) => NEEDS_OTHERS.test(JSON.stringify(beat.steps, (key, value) => (key === "own" ? undefined : value)));

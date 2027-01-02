@@ -36,7 +36,7 @@ export const lessonState = z.object({
   done: z.boolean().optional(),
   picks: z.record(id, each(pick)),
   quiz: z.record(id, each(z.record(id, z.object({ first: pick, last: pick })))),
-  drills: z.record(id, z.object({ n: count, right: count, choice: pick.nullable() })),
+  drills: z.record(id, z.object({ n: count, right: count, choice: pick.nullable(), /** Right answers for each learner. */ by: each(count).optional() })),
   runs: z.record(id, run),
   hunts: z.record(id, each(z.object({ peeks: z.array(pick).max(24), lock: pick.nullable() }))),
   chats: z.record(id, z.record(z.string().max(3), z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) })).max(60))),

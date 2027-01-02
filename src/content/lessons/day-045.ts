@@ -24,7 +24,7 @@ export const day045 = lesson(45, {
       card("You made 3% this morning and feel great.", 0, "Take it at the normal size. Feeling great is when sizes grow."),
     ]), write("out", "Your exits and your no-trade list", "Finish the rulebook.", ["My stop goes", "My target or trailing rule", "My time limit", "I don’t trade when"])],
   ],
-  challenge: ["Two exits, twenty trades", replay("near", "First, a close target", ["Ten trades. Every target is the same distance as the stop, so 1R."], { seed: 4545, trades: 10, same: true }), replay("far", "Then a far one", ["Same chart, same entries if you can. Now every target is 2.5 times the stop."], { seed: 4545, trades: 10, same: true })],
+  challenge: ["Two exits, twenty trades", replay("near", "First, a close target", ["Ten trades. Every target is the same distance as the stop, so 1R."], { seed: 4545, trades: 10 }), replay("far", "Then a far one", ["Same chart, same entries if you can. Now every target is 2.5 times the stop."], { seed: 4545, trades: 10 })],
   reveal: ["Which suited the chart, and which suited you?", results("results", "far", ["Compare the two runs in R. Then say which one was harder to sit through.", "Ten trades don’t tell you which is better. You’ll test that properly later. Today was about how it feels."])],
   journal: ["Which exit will you use, and what will tempt you to break it?"],
   tutor: ["exits (fixed target, next level, trailing stop, time limit) and a no-trade list; choose exits before entry; staying out when the rules say so is a correct decision.", "Which exit did you choose, and what does it cost you?", "Read out your no-trade list.", "Why must the exit be the same every time?"],

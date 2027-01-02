@@ -1,6 +1,7 @@
 "use client";
-import { type ReactNode, useState } from "react";
-import { drillQuestion } from "@/lib/lesson/drills";
+import { type ReactNode, useMemo, useState } from "react";
+import { drillSet } from "@/lib/lesson/drills";
+import { drillScores, numberFrom, questionsFor, turnOf } from "@/lib/lesson/share";
 import type { Each, LessonState } from "@/lib/lesson/state";
 import type { Lesson, Question, Seat, Step } from "@/lib/lesson/types";
 import { TutorChat } from "../../tutor/tutor-chat";
@@ -23,7 +24,7 @@ export function StepView(p: All) {
     switch (step.activity) {
       case "explain": return <Explain step={step} />;
       case "quiz": return <Quiz {...p} step={step} />;
-      case "drill": return <Drill {...p} step={step} day={p.lesson.day} />;
+      case "drill": return <Drill {...p} step={step} />;
       case "catch_the_ai": return <CatchTheAi {...p} step={step} />;
       case "guess": return <Guess {...p} step={step} />;
       case "frozen_chart": return <FrozenChart {...p} step={step} />;
@@ -108,7 +109,7 @@ function Guess({ step, ...p }: StepProps<StepOf<"guess">>) {
 }
 
 function CatchTheAi({ step, state, update, names }: StepProps<StepOf<"catch_the_ai">>) {
-  const picks = pickOf(state, step.id), open = allPicked(state, step.id), next = state.here.find((s) => picks[s] === undefined);
+  const picks = pickOf(state, step.id), open = allPicked(state, step.id), waiting = state.here.filter((s) => picks[s] === undefined), next = waiting.length ? turnOf(waiting, step.id, 0) : undefined;
   return (
     <>
       <p>You ask: “{step.ask}” Here are three answers an AI could give, all sounding sure.</p>
@@ -126,7 +127,7 @@ function CatchTheAi({ step, state, update, names }: StepProps<StepOf<"catch_the_
 }
 
 function Quiz({ step, state, update, names, missed }: StepProps<StepOf<"quiz">> & Pick<All, "missed">) {
-  const forSeat = (s: Seat) => [...step.questions, ...(step.missed ? missed[s] ?? [] : [])];
+  const forSeat = (s: Seat) => { const { today, again } = questionsFor(step, s, missed[s]); return [...today, ...again]; };
   const given = (s: Seat) => state.quiz[step.id]?.[s] ?? {};
   const answer = (seat: Seat, q: Question, i: number) => update((s) => {
     const was = s.quiz[step.id]?.[seat]?.[q.id];
@@ -137,14 +138,14 @@ function Quiz({ step, state, update, names, missed }: StepProps<StepOf<"quiz">> 
       {step.intro && <p>{step.intro}</p>}
       <Tabs here={state.here} names={names} done={(s) => forSeat(s).every((q) => given(s)[q.id])}>
         {(seat) => {
-          const list = forSeat(seat), mine = given(seat), answered = list.filter((q) => mine[q.id]);
+          const list = forSeat(seat), fresh = questionsFor(step, seat).today.length, mine = given(seat), answered = list.filter((q) => mine[q.id]);
           return (
             <>
               {list.map((q, n) => {
                 const a = mine[q.id], right = a?.last === q.answer;
                 return (
                   <div className="q" key={q.id}>
-                    <b>{n + 1}. {q.q}</b>{n >= step.questions.length && <span className="tag">You missed this before</span>}
+                    <b>{n + 1}. {q.q}</b>{n >= fresh && <span className="tag">You missed this before</span>}
                     <div className="o">{q.options.map((o, i) => <button key={o} disabled={right} className={a?.last === i ? (right ? "ok" : "no") : undefined} onClick={() => answer(seat, q, i)}>{o}</button>)}</div>
                     <p role="status">{a && (right ? q.why : "Not quite. Try again.")}</p>
                   </div>
@@ -159,24 +160,34 @@ function Quiz({ step, state, update, names, missed }: StepProps<StepOf<"quiz">> 
   );
 }
 
-function Drill({ step, state, update, names, day }: StepProps<StepOf<"drill">> & { day: number }) {
-  const d = state.drills[step.id] ?? { n: 0, right: 0, choice: null };
-  const q = drillQuestion(step.kinds, [...step.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 100_003, day), d.n), set = (x: typeof d) => update((s) => ({ ...s, drills: { ...s.drills, [step.id]: x } }));
-  const turn = state.here[d.n % state.here.length]!;
+/** A set number of questions, then it's done. Learners take turns, and nobody gets a question twice. */
+function Drill({ step, state, update, names }: StepProps<StepOf<"drill">>) {
+  const d = state.drills[step.id] ?? { n: 0, right: 0, choice: null }, { here } = state, team = here.join("");
+  const questions = useMemo(() => drillSet(step.kinds, numberFrom(step.id + team), step.goal), [step, team]);
+  const set = (x: typeof d) => update((s) => ({ ...s, drills: { ...s.drills, [step.id]: x } }));
+  if (d.n >= step.goal) {
+    const scores = drillScores(state, step.id, step.goal);
+    return (
+      <div role="status">
+        <p><b>Done.</b> {here.length > 1 && scores ? scores.map((x) => `${names[x.seat]} got ${x.right} of ${x.of}.`).join(" ") : `You got ${d.right} of ${d.n} right.`} {d.right >= d.n * 0.8 ? "That’s solid. Move on when you’re ready." : "Talk through the ones that went wrong, then move on."}</p>
+      </div>
+    );
+  }
+  const q = questions[d.n]!, turn = turnOf(here, step.id, d.n), last = d.n + 1 === step.goal;
   return (
     <>
       {step.intro && <p>{step.intro}</p>}
-      <p><b>{d.right} of {step.goal} right</b>{d.right >= step.goal ? ". Goal reached. Keep going until the time’s up, or move on." : ""}</p>
-      <progress max={step.goal} value={Math.min(d.right, step.goal)} aria-label="Right answers" />
+      <p><b>Question {d.n + 1} of {step.goal}.</b> {d.right} right so far.</p>
+      <progress max={step.goal} value={d.n + (d.choice === null ? 0 : 1)} aria-label="Questions answered" />
       <div className="q">
-        {state.here.length > 1 && <span className="tag">{names[turn]}’s turn</span>}
+        {here.length > 1 && <span className="tag">{names[turn]}’s turn</span>}
         <b className="ask-q">{q.q}</b>
         <div className="o">{q.options.map((o, i) => (
           <button key={o} disabled={d.choice !== null} className={d.choice === null ? undefined : i === q.answer ? "ok" : i === d.choice ? "no" : undefined}
-            onClick={() => set({ ...d, choice: i, right: d.right + (i === q.answer ? 1 : 0) })}>{o}</button>
+            onClick={() => set({ ...d, choice: i, ...(i === q.answer ? { right: d.right + 1, by: { ...d.by, [turn]: (d.by?.[turn] ?? 0) + 1 } } : { by: d.by ?? {} }) })}>{o}</button>
         ))}</div>
         <div role="status">{d.choice !== null && <p>{d.choice === q.answer ? "Right. " : "Not this time. "}{q.why}</p>}</div>
-        {d.choice !== null && <button className="go" onClick={() => set({ ...d, n: d.n + 1, choice: null })}>Next question</button>}
+        {d.choice !== null && <button className="go" onClick={() => set({ ...d, n: d.n + 1, choice: null })}>{last ? "See how you did" : "Next question"}</button>}
       </div>
     </>
   );
